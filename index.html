@@ -1,0 +1,655 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>VocabExpo+</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #151f32; --card-inner: #0f172a;
+      --border: #26354f; --text: #f8fafc; --muted: #94a3b8;
+      --primary: #3b82f6; --accent: #8b5cf6; --success: #10b981;
+      --danger: #ef4444; --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; width: 100%; overflow-x: hidden; padding-bottom: 92px; }
+    header { position: sticky; top: 0; z-index: 20; background: rgba(11,17,32,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-family: "Outfit", sans-serif; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(90deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: inline-flex; align-items: flex-start; }
+    .brand sup { font-family: "Outfit", sans-serif; font-size: 1.05rem; font-weight: 800; line-height: 1; margin-left: 1px; margin-top: -1px; -webkit-text-fill-color: #fbbf24; color: #fbbf24; }
+    .stats { display: flex; gap: 8px; font-size: 0.82rem; font-weight: 700; }
+    .badge { background: var(--card); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; }
+    main { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .tab-panel { display: none; flex-direction: column; gap: 14px; }
+    .tab-panel.active { display: flex; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .card h2 { font-family: "Outfit", sans-serif; font-size: 1.04rem; font-weight: 700; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 5px; }
+    input, textarea, select { width: 100%; background: var(--card-inner); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 0.94rem; outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: var(--primary); }
+    button { border: none; border-radius: 12px; padding: 12px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer; color: #fff; background: var(--primary); }
+    button:active { transform: scale(0.98); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-accent { background: var(--accent); } .btn-success { background: var(--success); } .btn-danger { background: var(--danger); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-listening { background: var(--danger) !important; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+    .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--card-inner); padding: 5px; border-radius: 12px; border: 1px solid var(--border); }
+    .sub-tab-btn { background: transparent; color: var(--muted); padding: 8px 6px; font-size: 0.82rem; border-radius: 9px; }
+    .sub-tab-btn.active { background: var(--card); color: #60a5fa; font-weight: 700; border: 1px solid var(--border); }
+    .alt-box { display: flex; flex-wrap: wrap; gap: 6px; }
+    .alt-chip { background: #1e293b; border: 1px solid #38bdf8; color: #e0f2fe; padding: 6px 10px; font-size: 0.8rem; border-radius: 999px; }
+    .status { font-size: 0.82rem; color: #38bdf8; min-height: 18px; }
+    .auto-status { font-size: 0.76rem; color: #34d399; margin-top: 5px; min-height: 16px; }
+    .word-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; gap: 10px; }
+    .word-item strong { display: block; font-size: 0.96rem; color: #fff; }
+    .word-item span { font-size: 0.82rem; color: var(--muted); }
+    .set-pill { font-size: 0.7rem; color: #a78bfa; background: rgba(139,92,246,0.14); border: 1px solid rgba(139,92,246,0.35); padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+    .del-btn { background: transparent; color: var(--danger); padding: 6px 10px; font-size: 1rem; }
+    .batch-meter { display: flex; gap: 5px; margin-top: 2px; }
+    .meter-dot { flex: 1; height: 6px; border-radius: 999px; background: #26354f; }
+    .meter-dot.filled { background: var(--success); }
+    .big-word { font-family: "Outfit", sans-serif; text-align: center; font-size: 1.85rem; font-weight: 800; color: #60a5fa; padding: 14px 8px; }
+    .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .game-tile { background: var(--card-inner); border: 1px solid var(--border); border-radius: 14px; padding: 14px 10px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+    .game-tile.active { border-color: var(--primary); background: rgba(59,130,246,0.14); }
+    .game-tile .g-icon { font-size: 1.35rem; }
+    .game-tile .g-title { font-family: "Outfit", sans-serif; font-size: 0.94rem; font-weight: 700; color: #fff; }
+    .game-tile .g-sub { font-size: 0.72rem; color: var(--muted); }
+    .game-area { display: none; flex-direction: column; gap: 10px; }
+    .game-area.active { display: flex; }
+    .quiz-opt { width: 100%; text-align: left; background: var(--card-inner); border: 1px solid var(--border); }
+    .match-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .match-col { display: flex; flex-direction: column; gap: 8px; }
+    .match-btn { background: var(--card-inner); border: 1px solid var(--border); padding: 10px 8px; font-size: 0.84rem; min-height: 46px; }
+    .match-btn.selected { border-color: #fbbf24; background: rgba(245,158,11,0.18); }
+    .match-btn.matched { border-color: var(--success); background: rgba(16,185,129,0.18); color: #6ee7b7; opacity: 0.7; pointer-events: none; }
+    .scramble-answer { min-height: 48px; background: var(--card-inner); border: 1px dashed var(--primary); border-radius: 12px; padding: 10px; text-align: center; font-family: "Outfit", sans-serif; font-size: 1.3rem; font-weight: 700; letter-spacing: 3px; color: #fbbf24; }
+    .letter-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+    .letter-btn { width: 40px; height: 40px; padding: 0; font-family: "Outfit", sans-serif; font-size: 1.05rem; font-weight: 700; background: #1e293b; border: 1px solid #38bdf8; }
+    .letter-btn:disabled { opacity: 0.25; }
+    .plan-card { background: linear-gradient(135deg, #1e293b, #2e1065); border: 1px solid #7c3aed; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .plan-card h3 { font-family: "Outfit", sans-serif; color: #fde68a; font-size: 1.08rem; }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(11,17,32,0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px 12px; z-index: 30; }
+    .nav-btn { background: transparent; color: var(--muted); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.76rem; border-radius: 10px; }
+    .nav-btn.active { color: #60a5fa; font-weight: 700; background: rgba(59,130,246,0.12); }
+    .nav-icon { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">VocabExpo<sup>+</sup></div>
+    <div class="stats">
+      <div class="badge" id="xpBadge">⭐ 0 XP</div>
+      <div class="badge" id="streakBadge">🔥 0</div>
+    </div>
+  </header>
+  <main>
+    <section id="tab-profile" class="tab-panel">
+      <div class="card">
+        <h2>Aapki Progress</h2>
+        <div class="btn-row">
+          <div class="word-item" style="flex-direction:column;align-items:flex-start;gap:2px;"><span>Total Words</span><strong id="profileWordCount">0</strong></div>
+          <div class="word-item" style="flex-direction:column;align-items:flex-start;gap:2px;"><span>Total Sets</span><strong id="profileSetCount">0</strong></div>
+        </div>
+      </div>
+      <div class="plan-card">
+        <h3>VocabExpo⁺ Pro</h3>
+        <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;">7-day free trial ke baad <strong>₹99 / 3 Months</strong>.</p>
+        <button class="btn-accent" onclick="alert('7-day free trial demo screen ready hai!')">Start 7-Day Free Trial</button>
+      </div>
+      <div class="card">
+        <h2>Saved Words (<span id="wordCount">0</span>)</h2>
+        <input id="searchWord" type="text" placeholder="Search word, meaning ya set..." oninput="renderWords()" />
+        <div id="wordList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+    <section id="tab-game" class="tab-panel">
+      <div class="card">
+        <h2><span>Games Hub</span><select id="quizSetSelect" onchange="refreshActiveGame()" style="width:auto;padding:6px 10px;font-size:0.8rem;"><option value="ALL">All Words</option></select></h2>
+        <div class="game-grid">
+          <button class="game-tile active" id="tile-mcq" onclick="selectGame('mcq')"><span class="g-icon">🎯</span><span class="g-title">MCQ Quiz</span><span class="g-sub">4 options (+10 XP)</span></button>
+          <button class="game-tile" id="tile-match" onclick="selectGame('match')"><span class="g-icon">⚡</span><span class="g-title">Speed Match</span><span class="g-sub">Jodi milao (+20 XP)</span></button>
+          <button class="game-tile" id="tile-scramble" onclick="selectGame('scramble')"><span class="g-icon">🧩</span><span class="g-title">Scramble</span><span class="g-sub">Spelling (+15 XP)</span></button>
+          <button class="game-tile" id="tile-blitz" onclick="selectGame('blitz')"><span class="g-icon">⏱️</span><span class="g-title">True / False</span><span class="g-sub">Fast blitz (+5 XP)</span></button>
+        </div>
+      </div>
+      <div class="card game-area active" id="game-mcq">
+        <h2>🎯 MCQ Quiz</h2><div class="big-word" id="quizWord">Ready?</div><div id="quizOptions" style="display:flex;flex-direction:column;gap:8px;"></div><div class="status" id="quizStatus" style="text-align:center;"></div><button onclick="loadQuiz()">🔄 New Question</button>
+      </div>
+      <div class="card game-area" id="game-match">
+        <h2><span>⚡ Speed Match</span><span id="matchTimer" style="color:#fbbf24;font-size:0.9rem;">30s</span></h2><div class="match-cols"><div class="match-col" id="matchEngCol"></div><div class="match-col" id="matchHinCol"></div></div><div class="status" id="matchStatus" style="text-align:center;">Left aur Right se sahi jodi par tap karein.</div><button onclick="startMatchGame()">🔄 Restart Match</button>
+      </div>
+      <div class="card game-area" id="game-scramble">
+        <h2>🧩 Word Scramble</h2><div style="text-align:center;color:#34d399;font-size:1.05rem;font-weight:600;" id="scrambleHint">Hint</div><div class="scramble-answer" id="scrambleAnswer">_ _ _</div><div class="letter-pool" id="letterPool"></div><div class="status" id="scrambleStatus" style="text-align:center;"></div><div class="btn-row"><button class="btn-outline" onclick="clearScrambleInput()">⌫ Reset</button><button class="btn-success" onclick="checkScramble()">✅ Check</button></div><button onclick="loadScramble()">🔄 Next Word</button>
+      </div>
+      <div class="card game-area" id="game-blitz">
+        <h2>⏱️ True / False Blitz</h2><div class="big-word" id="blitzWord" style="padding-bottom:4px;">Word</div><div style="text-align:center;font-size:1.2rem;color:#fde68a;font-weight:700;" id="blitzMeaning">= Meaning?</div><div class="btn-row" style="margin-top:8px;"><button class="btn-success" onclick="answerBlitz(true)">✅ Sahi</button><button class="btn-danger" onclick="answerBlitz(false)">❌ Galat</button></div><div class="status" id="blitzStatus" style="text-align:center;"></div><button onclick="loadBlitz()">🔄 Next Card</button>
+      </div>
+    </section>
+    <section id="tab-voice" class="tab-panel">
+      <div class="card">
+        <h2><span>Voice Revision</span><select id="voiceSetSelect" onchange="currentRev=null;nextVoiceWord()" style="width:auto;padding:6px 10px;font-size:0.8rem;"><option value="ALL">All Words</option></select></h2>
+        <div class="big-word" id="revWord">Press Start</div><div class="status" id="revStatus" style="text-align:center;">Indian English (en-IN) voice ready hai.</div>
+        <div class="btn-row"><button onclick="nextVoiceWord()">▶️ Next Word</button><button class="btn-outline" onclick="speakCurrentWord()">🔊 Dubara Suno</button></div>
+        <button class="btn-accent" onclick="toggleMeaningRev()">👁️ Meaning Dikhao / Bolo</button>
+        <div id="revMeaning" style="text-align:center;font-size:1.15rem;color:#34d399;display:none;padding-top:6px;"></div>
+      </div>
+    </section>
+    <section id="tab-add" class="tab-panel active">
+      <div class="card">
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" onclick="switchAddMode('type', this)">⌨️ Type</button>
+          <button class="sub-tab-btn" onclick="switchAddMode('voice', this)">🎙️ Voice</button>
+          <button class="sub-tab-btn" onclick="switchAddMode('photo', this)">📷 Photo</button>
+        </div>
+        <div><label>English Word</label><input id="wordInput" type="text" placeholder="e.g. Price" /></div>
+        <div><label>Meaning (Auto Hindi / Manual)</label><input id="meaningInput" type="text" placeholder="Apne aap Hindi meaning aayega..." /><div id="autoMeaningStatus" class="auto-status"></div></div>
+        <div id="addMode-voice" style="display:none;flex-direction:column;gap:10px;">
+          <div class="btn-row"><button id="micWordBtn" class="btn-accent" onclick="toggleMic('word','en-IN')">🎙️ Word (en-IN)</button><button id="micMeaningBtn" class="btn-accent" onclick="toggleMic('meaning','hi-IN')">🎙️ Meaning (hi-IN)</button></div>
+          <div class="status" id="micStatus"></div><div id="altSuggestions" class="alt-box"></div>
+        </div>
+        <div id="addMode-photo" style="display:none;flex-direction:column;gap:10px;">
+          <input id="ocrFile" type="file" accept="image/*" />
+          <div class="btn-row"><select id="ocrLang"><option value="eng">English Only</option><option value="eng+hin">English + Hindi</option></select><button onclick="runOCR()">📷 Scan Photo</button></div>
+          <div class="status" id="ocrStatus"></div>
+          <textarea id="ocrResult" rows="3" placeholder="Har line mein: Word - Meaning"></textarea>
+          <button class="btn-outline" onclick="addAllOCRToBatch()">📥 Sabhi Lines ko List mein Daalein</button>
+        </div>
+        <button onclick="addToBatch()">➕ Add to List (Batch)</button>
+        <div class="status" id="saveStatus"></div>
+      </div>
+      <div class="card">
+        <h2><span>Nayi List (Best: 5 Words)</span><span id="batchCountBadge" style="font-size:0.82rem;color:#34d399;">0 / 5</span></h2>
+        <div class="batch-meter" id="batchMeter"><div class="meter-dot"></div><div class="meter-dot"></div><div class="meter-dot"></div><div class="meter-dot"></div><div class="meter-dot"></div></div>
+        <div id="batchList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="btn-row"><button class="btn-outline" onclick="clearBatch()">🗑️ Clear</button><button class="btn-success" onclick="saveBatchAsSet()">✅ Save Set</button></div>
+      </div>
+    </section>
+  </main>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="switchTab('profile', this)"><span class="nav-icon">👤</span><span>Profile</span></button>
+    <button class="nav-btn" onclick="switchTab('game', this)"><span class="nav-icon">🎮</span><span>Game</span></button>
+    <button class="nav-btn" onclick="switchTab('voice', this)"><span class="nav-icon">🎧</span><span>Voice</span></button>
+    <button class="nav-btn active" onclick="switchTab('add', this)"><span class="nav-icon">➕</span><span>Add</span></button>
+  </nav>
+ EOF
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>VocabExpo+</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #151f32; --card-inner: #0f172a;
+      --border: #26354f; --text: #f8fafc; --muted: #94a3b8;
+      --primary: #3b82f6; --accent: #8b5cf6; --success: #10b981;
+      --danger: #ef4444; --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; width: 100%; overflow-x: hidden; padding-bottom: 92px; }
+    header { position: sticky; top: 0; z-index: 20; background: rgba(11,17,32,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-family: "Outfit", sans-serif; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(90deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: inline-flex; align-items: flex-start; }
+    .brand sup { font-family: "Outfit", sans-serif; font-size: 1.05rem; font-weight: 800; line-height: 1; margin-left: 1px; margin-top: -1px; -webkit-text-fill-color: #fbbf24; color: #fbbf24; }
+    .stats { display: flex; gap: 8px; font-size: 0.82rem; font-weight: 700; }
+    .badge { background: var(--card); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; }
+    main { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .tab-panel { display: none; flex-direction: column; gap: 14px; }
+    .tab-panel.active { display: flex; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .card h2 { font-family: "Outfit", sans-serif; font-size: 1.04rem; font-weight: 700; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 5px; }
+    input, textarea, select { width: 100%; background: var(--card-inner); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 0.94rem; outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: var(--primary); }
+    button { border: none; border-radius: 12px; padding: 12px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer; color: #fff; background: var(--primary); }
+    button:active { transform: scale(0.98); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-accent { background: var(--accent); } .btn-success { background: var(--success); } .btn-danger { background: var(--danger); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-listening { background: var(--danger) !important; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+    .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--card-inner); padding: 5px; border-radius: 12px; border: 1px solid var(--border); }
+    .sub-tab-btn { background: transparent; color: var(--muted); padding: 8px 6px; font-size: 0.82rem; border-radius: 9px; }
+    .sub-tab-btn.active { background: var(--card); color: #60a5fa; font-weight: 700; border: 1px solid var(--border); }
+    .alt-box { display: flex; flex-wrap: wrap; gap: 6px; }
+    .alt-chip { background: #1e293b; border: 1px solid #38bdf8; color: #e0f2fe; padding: 6px 10px; font-size: 0.8rem; border-radius: 999px; }
+    .status { font-size: 0.82rem; color: #38bdf8; min-height: 18px; }
+    .auto-status { font-size: 0.76rem; color: #34d399; margin-top: 5px; min-height: 16px; }
+    .word-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; gap: 10px; }
+    .word-item strong { display: block; font-size: 0.96rem; color: #fff; }
+    .word-item span { font-size: 0.82rem; color: var(--muted); }
+    .set-pill { font-size: 0.7rem; color: #a78bfa; background: rgba(139,92,246,0.14); border: 1px solid rgba(139,92,246,0.35); padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+    .del-btn { background: transparent; color: var(--danger); padding: 6px 10px; font-size: 1rem; }
+    .batch-meter { display: flex; gap: 5px; margin-top: 2px; }
+    .meter-dot { flex: 1; height: 6px; border-radius: 999px; background: #26354f; }
+    .meter-dot.filled { background: var(--success); }
+    .big-word { font-family: "Outfit", sans-serif; text-align: center; font-size: 1.85rem; font-weight: 800; color: #60a5fa; padding: 14px 8px; }
+    .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .game-tile { background: var(--card-inner); border: 1px solid var(--border); border-radius: 14px; padding: 14px 10px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+    .game-tile.active { border-color: var(--primary); background: rgba(59,130,246,0.14); }
+    .game-tile .g-icon { font-size: 1.35rem; }
+    .game-tile .g-title { font-family: "Outfit", sans-serif; font-size: 0.94rem; font-weight: 700; color: #fff; }
+    .game-tile .g-sub { font-size: 0.72rem; color: var(--muted); }
+    .game-area { display: none; flex-direction: column; gap: 10px; }
+    .game-area.active { display: flex; }
+    .quiz-opt { width: 100%; text-align: left; background: var(--card-inner); border: 1px solid var(--border); }
+    .match-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .match-col { display: flex; flex-direction: column; gap: 8px; }
+    .match-btn { background: var(--card-inner); border: 1px solid var(--border); padding: 10px 8px; font-size: 0.84rem; min-height: 46px; }
+    .match-btn.selected { border-color: #fbbf24; background: rgba(245,158,11,0.18); }
+    .match-btn.matched { border-color: var(--success); background: rgba(16,185,129,0.18); color: #6ee7b7; opacity: 0.7; pointer-events: none; }
+    .scramble-answer { min-height: 48px; background: var(--card-inner); border: 1px dashed var(--primary); border-radius: 12px; padding: 10px; text-align: center; font-family: "Outfit", sans-serif; font-size: 1.3rem; font-weight: 700; letter-spacing: 3px; color: #fbbf24; }
+    .letter-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+    .letter-btn { width: 40px; height: 40px; padding: 0; font-family: "Outfit", sans-serif; font-size: 1.05rem; font-weight: 700; background: #1e293b; border: 1px solid #38bdf8; }
+    .letter-btn:disabled { opacity: 0.25; }
+    .plan-card { background: linear-gradient(135deg, #1e293b, #2e1065); border: 1px solid #7c3aed; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .plan-card h3 { font-family: "Outfit", sans-serif; color: #fde68a; font-size: 1.08rem; }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(11,17,32,0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 8px 12px; z-index: 30; }
+    .nav-btn { background: transparent; color: var(--muted); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.76rem; border-radius: 10px; }
+    .nav-btn.active { color: #60a5fa; font-weight: 700; background: rgba(59,130,246,0.12); }
+    .nav-icon { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">VocabExpo<sup>+</sup></div>
+    <div class="stats">
+      <div class="badge" id="xpBadge">⭐ 0 XP</div>
+      <div class="badge" id="streakBadge">🔥 0</div>
+    </div>
+  </header>
+  <main>
+    <section id="tab-profile" class="tab-panel">
+      <div class="card">
+        <h2>Aapki Progress</h2>
+        <div class="btn-row">
+          <div class="word-item" style="flex-direction:column;align-items:flex-start;gap:2px;"><span>Total Words</span><strong id="profileWordCount">0</strong></div>
+          <div class="word-item" style="flex-direction:column;align-items:flex-start;gap:2px;"><span>Total Sets</span><strong id="profileSetCount">0</strong></div>
+        </div>
+      </div>
+      <div class="plan-card">
+        <h3>VocabExpo⁺ Pro</h3>
+        <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;">7-day free trial ke baad <strong>₹99 / 3 Months</strong>.</p>
+        <button class="btn-accent" onclick="alert('7-day free trial demo screen ready hai!')">Start 7-Day Free Trial</button>
+      </div>
+      <div class="card">
+        <h2>Saved Words (<span id="wordCount">0</span>)</h2>
+        <input id="searchWord" type="text" placeholder="Search word, meaning ya set..." oninput="renderWords()" />
+        <div id="wordList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+    <section id="tab-game" class="tab-panel">
+      <div class="card">
+        <h2><span>Games Hub</span><select id="quizSetSelect" onchange="refreshActiveGame()" style="width:auto;padding:6px 10px;font-size:0.8rem;"><option value="ALL">All Words</option></select></h2>
+        <div class="game-grid">
+          <button class="game-tile active" id="tile-mcq" onclick="selectGame('mcq')"><span class="g-icon">🎯</span><span class="g-title">MCQ Quiz</span><span class="g-sub">4 options (+10 XP)</span></button>
+          <button class="game-tile" id="tile-match" onclick="selectGame('match')"><span class="g-icon">⚡</span><span class="g-title">Speed Match</span><span class="g-sub">Jodi milao (+20 XP)</span></button>
+          <button class="game-tile" id="tile-scramble" onclick="selectGame('scramble')"><span class="g-icon">🧩</span><span class="g-title">Scramble</span><span class="g-sub">Spelling (+15 XP)</span></button>
+          <button class="game-tile" id="tile-blitz" onclick="selectGame('blitz')"><span class="g-icon">⏱️</span><span class="g-title">True / False</span><span class="g-sub">Fast blitz (+5 XP)</span></button>
+        </div>
+      </div>
+      <div class="card game-area active" id="game-mcq">
+        <h2>🎯 MCQ Quiz</h2><div class="big-word" id="quizWord">Ready?</div><div id="quizOptions" style="display:flex;flex-direction:column;gap:8px;"></div><div class="status" id="quizStatus" style="text-align:center;"></div><button onclick="loadQuiz()">🔄 New Question</button>
+      </div>
+      <div class="card game-area" id="game-match">
+        <h2><span>⚡ Speed Match</span><span id="matchTimer" style="color:#fbbf24;font-size:0.9rem;">30s</span></h2><div class="match-cols"><div class="match-col" id="matchEngCol"></div><div class="match-col" id="matchHinCol"></div></div><div class="status" id="matchStatus" style="text-align:center;">Left aur Right se sahi jodi par tap karein.</div><button onclick="startMatchGame()">🔄 Restart Match</button>
+      </div>
+      <div class="card game-area" id="game-scramble">
+        <h2>🧩 Word Scramble</h2><div style="text-align:center;color:#34d399;font-size:1.05rem;font-weight:600;" id="scrambleHint">Hint</div><div class="scramble-answer" id="scrambleAnswer">_ _ _</div><div class="letter-pool" id="letterPool"></div><div class="status" id="scrambleStatus" style="text-align:center;"></div><div class="btn-row"><button class="btn-outline" onclick="clearScrambleInput()">⌫ Reset</button><button class="btn-success" onclick="checkScramble()">✅ Check</button></div><button onclick="loadScramble()">🔄 Next Word</button>
+      </div>
+      <div class="card game-area" id="game-blitz">
+        <h2>⏱️ True / False Blitz</h2><div class="big-word" id="blitzWord" style="padding-bottom:4px;">Word</div><div style="text-align:center;font-size:1.2rem;color:#fde68a;font-weight:700;" id="blitzMeaning">= Meaning?</div><div class="btn-row" style="margin-top:8px;"><button class="btn-success" onclick="answerBlitz(true)">✅ Sahi</button><button class="btn-danger" onclick="answerBlitz(false)">❌ Galat</button></div><div class="status" id="blitzStatus" style="text-align:center;"></div><button onclick="loadBlitz()">🔄 Next Card</button>
+      </div>
+    </section>
+    <section id="tab-voice" class="tab-panel">
+      <div class="card">
+        <h2><span>Voice Revision</span><select id="voiceSetSelect" onchange="currentRev=null;nextVoiceWord()" style="width:auto;padding:6px 10px;font-size:0.8rem;"><option value="ALL">All Words</option></select></h2>
+        <div class="big-word" id="revWord">Press Start</div><div class="status" id="revStatus" style="text-align:center;">Indian English (en-IN) voice ready hai.</div>
+        <div class="btn-row"><button onclick="nextVoiceWord()">▶️ Next Word</button><button class="btn-outline" onclick="speakCurrentWord()">🔊 Dubara Suno</button></div>
+        <button class="btn-accent" onclick="toggleMeaningRev()">👁️ Meaning Dikhao / Bolo</button>
+        <div id="revMeaning" style="text-align:center;font-size:1.15rem;color:#34d399;display:none;padding-top:6px;"></div>
+      </div>
+    </section>
+    <section id="tab-add" class="tab-panel active">
+      <div class="card">
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" onclick="switchAddMode('type', this)">⌨️ Type</button>
+          <button class="sub-tab-btn" onclick="switchAddMode('voice', this)">🎙️ Voice</button>
+          <button class="sub-tab-btn" onclick="switchAddMode('photo', this)">📷 Photo</button>
+        </div>
+        <div><label>English Word</label><input id="wordInput" type="text" placeholder="e.g. Price" /></div>
+        <div><label>Meaning (Auto Hindi / Manual)</label><input id="meaningInput" type="text" placeholder="Apne aap Hindi meaning aayega..." /><div id="autoMeaningStatus" class="auto-status"></div></div>
+        <div id="addMode-voice" style="display:none;flex-direction:column;gap:10px;">
+          <div class="btn-row"><button id="micWordBtn" class="btn-accent" onclick="toggleMic('word','en-IN')">🎙️ Word (en-IN)</button><button id="micMeaningBtn" class="btn-accent" onclick="toggleMic('meaning','hi-IN')">🎙️ Meaning (hi-IN)</button></div>
+          <div class="status" id="micStatus"></div><div id="altSuggestions" class="alt-box"></div>
+        </div>
+        <div id="addMode-photo" style="display:none;flex-direction:column;gap:10px;">
+          <input id="ocrFile" type="file" accept="image/*" />
+          <div class="btn-row"><select id="ocrLang"><option value="eng">English Only</option><option value="eng+hin">English + Hindi</option></select><button onclick="runOCR()">📷 Scan Photo</button></div>
+          <div class="status" id="ocrStatus"></div>
+          <textarea id="ocrResult" rows="3" placeholder="Har line mein: Word - Meaning"></textarea>
+          <button class="btn-outline" onclick="addAllOCRToBatch()">📥 Sabhi Lines ko List mein Daalein</button>
+        </div>
+        <button onclick="addToBatch()">➕ Add to List (Batch)</button>
+        <div class="status" id="saveStatus"></div>
+      </div>
+      <div class="card">
+        <h2><span>Nayi List (Best: 5 Words)</span><span id="batchCountBadge" style="font-size:0.82rem;color:#34d399;">0 / 5</span></h2>
+        <div class="batch-meter" id="batchMeter"><div class="meter-dot"></div><div class="meter-dot"></div><div class="meter-dot"></div><div class="meter-dot"></div><div class="meter-dot"></div></div>
+        <div id="batchList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="btn-row"><button class="btn-outline" onclick="clearBatch()">🗑️ Clear</button><button class="btn-success" onclick="saveBatchAsSet()">✅ Save Set</button></div>
+      </div>
+    </section>
+  </main>
+  <nav class="bottom-nav">
+    <button class="nav-btn" onclick="switchTab('profile', this)"><span class="nav-icon">👤</span><span>Profile</span></button>
+    <button class="nav-btn" onclick="switchTab('game', this)"><span class="nav-icon">🎮</span><span>Game</span></button>
+    <button class="nav-btn" onclick="switchTab('voice', this)"><span class="nav-icon">🎧</span><span>Voice</span></button>
+    <button class="nav-btn active" onclick="switchTab('add', this)"><span class="nav-icon">➕</span><span>Add</span></button>
+  </nav>
+
+
+  <script>
+    const defaultWords = [
+      { word: "Benevolent", meaning: "Dayalu / Kind", set: "Starter Set" },
+      { word: "Ephemeral", meaning: "Kshanik / Short-lived", set: "Starter Set" },
+      { word: "Resilient", meaning: "Lachila / Strong", set: "Starter Set" },
+      { word: "Pragmatic", meaning: "Vyavaharik / Practical", set: "Starter Set" },
+      { word: "Lucid", meaning: "Spasht / Clear", set: "Starter Set" }
+    ];
+
+    let words = JSON.parse(localStorage.getItem("vocab_words")) || defaultWords;
+    words = words.map(w => ({ ...w, set: w.set || "Starter Set" }));
+    let batch = JSON.parse(localStorage.getItem("vocab_batch")) || [];
+    let xp = parseInt(localStorage.getItem("vocab_xp") || "0", 10);
+    let streak = parseInt(localStorage.getItem("vocab_streak") || "0", 10);
+    let setCounter = parseInt(localStorage.getItem("vocab_set_counter") || "1", 10);
+    let currentRev = null, currentQuiz = null, activeGame = "mcq", autoTranslateTimer = null;
+
+    async function fetchHindiMeaning(englishWord) {
+      const word = (englishWord || "").trim();
+      const meaningEl = document.getElementById("meaningInput");
+      const statusEl = document.getElementById("autoMeaningStatus");
+      if (!word || word.length < 2) { statusEl.innerText = ""; return; }
+      statusEl.innerText = "हिंदी मतलब खोजा जा रहा है...";
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|hi`);
+        const data = await res.json();
+        const hindi = data?.responseData?.translatedText;
+        if (hindi && hindi.toLowerCase() !== word.toLowerCase()) {
+          meaningEl.value = hindi;
+          statusEl.innerText = `ऑटो-सजेशन: "${hindi}" (चाहें तो बदल सकते हैं)`;
+        } else { statusEl.innerText = "हिंदी मतलब नहीं मिला, खुद लिखें।"; }
+      } catch (e) { statusEl.innerText = "इंटरनेट चेक करें या खुद Meaning लिखें।"; }
+    }
+
+    document.getElementById("wordInput").addEventListener("input", (e) => {
+      clearTimeout(autoTranslateTimer);
+      autoTranslateTimer = setTimeout(() => fetchHindiMeaning(e.target.value), 800);
+    });
+
+    function getUniqueSets() { return [...new Set(words.map(w => w.set || "Starter Set"))]; }
+
+    function updateSetDropdowns() {
+      const sets = getUniqueSets();
+      ["quizSetSelect", "voiceSetSelect"].forEach(id => {
+        const sel = document.getElementById(id), prev = sel.value;
+        sel.innerHTML = `<option value="ALL">All Words (${words.length})</option>`;
+        sets.forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s; opt.innerText = `${s} (${words.filter(w => w.set === s).length})`;
+          sel.appendChild(opt);
+        });
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      });
+    }
+
+    function saveState() {
+      localStorage.setItem("vocab_words", JSON.stringify(words));
+      localStorage.setItem("vocab_batch", JSON.stringify(batch));
+      localStorage.setItem("vocab_xp", String(xp));
+      localStorage.setItem("vocab_streak", String(streak));
+      localStorage.setItem("vocab_set_counter", String(setCounter));
+      document.getElementById("xpBadge").innerText = `⭐ ${xp} XP`;
+      document.getElementById("streakBadge").innerText = `🔥 ${streak}`;
+      document.getElementById("wordCount").innerText = words.length;
+      document.getElementById("profileWordCount").innerText = words.length;
+      document.getElementById("profileSetCount").innerText = getUniqueSets().length;
+      updateSetDropdowns(); renderBatch(); renderWords();
+    }
+
+    function renderBatch() {
+      document.getElementById("batchCountBadge").innerText = `${batch.length} / 5`;
+      document.querySelectorAll("#batchMeter .meter-dot").forEach((d, i) => d.classList.toggle("filled", i < batch.length));
+      const box = document.getElementById("batchList");
+      if (!batch.length) { box.innerHTML = `<div style="font-size:0.82rem;color:var(--muted);text-align:center;padding:6px;">Upar se 5 words add karein.</div>`; return; }
+      box.innerHTML = "";
+      batch.forEach((item, idx) => {
+        const div = document.createElement("div"); div.className = "word-item";
+        div.innerHTML = `<div><strong>${idx + 1}. ${item.word}</strong><span>${item.meaning}</span></div><button class="del-btn" onclick="removeFromBatch(${idx})">✖</button>`;
+        box.appendChild(div);
+      });
+    }
+
+    function addToBatch() {
+      const w = document.getElementById("wordInput").value.trim();
+      const m = document.getElementById("meaningInput").value.trim();
+      const s = document.getElementById("saveStatus");
+      if (!w || !m) { s.innerText = "Word aur Meaning dono bharein."; return; }
+      batch.push({ word: w, meaning: m });
+      document.getElementById("wordInput").value = ""; document.getElementById("meaningInput").value = "";
+      document.getElementById("autoMeaningStatus").innerText = ""; document.getElementById("altSuggestions").innerHTML = "";
+      s.innerText = batch.length === 5 ? `5 words ho gaye—ab "Save Set" dabayein!` : `"${w}" list mein jud gaya (${batch.length}/5).`;
+      saveState();
+    }
+
+    function removeFromBatch(i) { batch.splice(i, 1); saveState(); }
+    function clearBatch() { batch = []; document.getElementById("saveStatus").innerText = "List clear ho gayi."; saveState(); }
+
+    function saveBatchAsSet() {
+      const s = document.getElementById("saveStatus");
+      if (!batch.length) { s.innerText = "Pehle word list mein jodein."; return; }
+      const setName = `Set ${setCounter}`; setCounter += 1;
+      const newItems = batch.map(it => ({ ...it, set: setName }));
+      words = [...newItems, ...words]; xp += batch.length * 5; batch = [];
+      s.innerText = `✅ "${setName}" (${newItems.length} words) save ho gaya!`;
+      saveState();
+      document.getElementById("quizSetSelect").value = setName;
+      document.getElementById("voiceSetSelect").value = setName;
+    }
+
+    function renderWords() {
+      const q = (document.getElementById("searchWord")?.value || "").toLowerCase();
+      const list = document.getElementById("wordList"); list.innerHTML = "";
+      words.filter(it => it.word.toLowerCase().includes(q) || it.meaning.toLowerCase().includes(q) || (it.set || "").toLowerCase().includes(q))
+        .forEach((it, idx) => {
+          const div = document.createElement("div"); div.className = "word-item";
+          div.innerHTML = `<div><strong>${it.word}<span class="set-pill">${it.set}</span></strong><span>${it.meaning}</span></div><button class="del-btn" onclick="deleteWord(${idx})">✖</button>`;
+          list.appendChild(div);
+        });
+    }
+
+    function deleteWord(i) { words.splice(i, 1); saveState(); }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`tab-${name}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (name === "game") refreshActiveGame();
+    }
+
+    function switchAddMode(mode, btn) {
+      document.querySelectorAll(".sub-tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("addMode-voice").style.display = mode === "voice" ? "flex" : "none";
+      document.getElementById("addMode-photo").style.display = mode === "photo" ? "flex" : "none";
+    }
+
+    function selectGame(k) {
+      activeGame = k;
+      document.querySelectorAll(".game-tile").forEach(t => t.classList.remove("active"));
+      document.getElementById(`tile-${k}`).classList.add("active");
+      document.querySelectorAll(".game-area").forEach(a => a.classList.remove("active"));
+      document.getElementById(`game-${k}`).classList.add("active");
+      refreshActiveGame();
+    }
+
+    function refreshActiveGame() {
+      if (matchTimerId) clearInterval(matchTimerId);
+      if (activeGame === "mcq") loadQuiz();
+      else if (activeGame === "match") startMatchGame();
+      else if (activeGame === "scramble") loadScramble();
+      else if (activeGame === "blitz") loadBlitz();
+    }
+
+    function getPoolBySelect(id) {
+      const v = document.getElementById(id).value;
+      return v === "ALL" ? words : words.filter(w => w.set === v);
+    }
+
+    function loadQuiz() {
+      const pool = getPoolBySelect("quizSetSelect");
+      if (pool.length < 2) { document.getElementById("quizWord").innerText = "2+ words chahiye"; document.getElementById("quizOptions").innerHTML = ""; return; }
+      currentQuiz = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById("quizWord").innerText = currentQuiz.word; document.getElementById("quizStatus").innerText = "";
+      const opts = [currentQuiz.meaning], other = words.map(w => w.meaning).filter(m => m !== currentQuiz.meaning);
+      while (opts.length < Math.min(4, other.length + 1) && other.length) opts.push(other.splice(Math.floor(Math.random() * other.length), 1)[0]);
+      opts.sort(() => Math.random() - 0.5);
+      const box = document.getElementById("quizOptions"); box.innerHTML = "";
+      opts.forEach(o => {
+        const b = document.createElement("button"); b.className = "quiz-opt"; b.innerText = o;
+        b.onclick = () => {
+          if (o === currentQuiz.meaning) { xp += 10; streak += 1; document.getElementById("quizStatus").innerText = "✅ Sahi! (+10 XP)"; }
+          else { streak = 0; document.getElementById("quizStatus").innerText = `❌ Galat! Sahi: ${currentQuiz.meaning}`; }
+          saveState();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    let matchTimerId = null, matchSelectedEng = null, matchSelectedHin = null, matchRemaining = 0;
+    function startMatchGame() {
+      if (matchTimerId) clearInterval(matchTimerId);
+      const pool = [...getPoolBySelect("quizSetSelect")].sort(() => Math.random() - 0.5).slice(0, 5);
+      const eng = document.getElementById("matchEngCol"), hin = document.getElementById("matchHinCol"), st = document.getElementById("matchStatus");
+      eng.innerHTML = ""; hin.innerHTML = ""; matchSelectedEng = null; matchSelectedHin = null;
+      if (pool.length < 2) { st.innerText = "2+ words chahiye."; return; }
+      matchRemaining = pool.length; let t = 30; document.getElementById("matchTimer").innerText = `${t}s`; st.innerText = "Jodi milao!";
+      pool.forEach(it => {
+        const b = document.createElement("button"); b.className = "match-btn"; b.innerText = it.word;
+        b.onclick = () => { if (b.classList.contains("matched")) return; eng.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected")); b.classList.add("selected"); matchSelectedEng = { btn: b, item: it }; checkMatchPair(); };
+        eng.appendChild(b);
+      });
+      [...pool].sort(() => Math.random() - 0.5).forEach(it => {
+        const b = document.createElement("button"); b.className = "match-btn"; b.innerText = it.meaning;
+        b.onclick = () => { if (b.classList.contains("matched")) return; hin.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected")); b.classList.add("selected"); matchSelectedHin = { btn: b, item: it }; checkMatchPair(); };
+        hin.appendChild(b);
+      });
+      matchTimerId = setInterval(() => { t -= 1; document.getElementById("matchTimer").innerText = `${t}s`; if (t <= 0) { clearInterval(matchTimerId); st.innerText = "⏰ Time up!"; } }, 1000);
+    }
+
+    function checkMatchPair() {
+      if (!matchSelectedEng || !matchSelectedHin) return;
+      const st = document.getElementById("matchStatus");
+      if (matchSelectedEng.item.word === matchSelectedHin.item.word) {
+        matchSelectedEng.btn.classList.remove("selected"); matchSelectedHin.btn.classList.remove("selected");
+        matchSelectedEng.btn.classList.add("matched"); matchSelectedHin.btn.classList.add("matched");
+        matchRemaining -= 1; st.innerText = "✅ Match!";
+        if (matchRemaining === 0) { clearInterval(matchTimerId); xp += 20; streak += 1; st.innerText = "🎉 Sab match! (+20 XP)"; saveState(); }
+      } else { matchSelectedEng.btn.classList.remove("selected"); matchSelectedHin.btn.classList.remove("selected"); st.innerText = "❌ Galat jodi."; }
+      matchSelectedEng = null; matchSelectedHin = null;
+    }
+
+    let currentScramble = null, scrambleTyped = "";
+    function loadScramble() {
+      const pool = getPoolBySelect("quizSetSelect"); if (!pool.length) return;
+      currentScramble = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById("scrambleHint").innerText = `Meaning: ${currentScramble.meaning}`;
+      document.getElementById("scrambleStatus").innerText = ""; clearScrambleInput();
+      const box = document.getElementById("letterPool"); box.innerHTML = "";
+      currentScramble.word.toUpperCase().split("").sort(() => Math.random() - 0.5).forEach(ch => {
+        const b = document.createElement("button"); b.className = "letter-btn"; b.innerText = ch;
+        b.onclick = () => { b.disabled = true; scrambleTyped += ch; document.getElementById("scrambleAnswer").innerText = scrambleTyped; };
+        box.appendChild(b);
+      });
+    }
+    function clearScrambleInput() { scrambleTyped = ""; document.getElementById("scrambleAnswer").innerText = "_ _ _"; document.querySelectorAll("#letterPool .letter-btn").forEach(b => b.disabled = false); }
+    function checkScramble() {
+      if (!currentScramble) return;
+      const target = currentScramble.word.toUpperCase().trim(), st = document.getElementById("scrambleStatus");
+      if (scrambleTyped === target) { xp += 15; streak += 1; st.innerText = "✅ Sahi spelling! (+15 XP)"; }
+      else { streak = 0; st.innerText = `❌ Galat! Sahi: ${target}`; }
+      saveState();
+    }
+
+    let blitzIsTrue = true, blitzTarget = null;
+    function loadBlitz() {
+      const pool = getPoolBySelect("quizSetSelect"); if (pool.length < 2) { document.getElementById("blitzWord").innerText = "2+ words chahiye"; return; }
+      blitzTarget = pool[Math.floor(Math.random() * pool.length)]; blitzIsTrue = Math.random() >= 0.5;
+      let shown = blitzTarget.meaning;
+      if (!blitzIsTrue) { const others = words.filter(w => w.meaning !== blitzTarget.meaning); if (others.length) shown = others[Math.floor(Math.random() * others.length)].meaning; else blitzIsTrue = true; }
+      document.getElementById("blitzWord").innerText = blitzTarget.word; document.getElementById("blitzMeaning").innerText = `= ${shown}`; document.getElementById("blitzStatus").innerText = "";
+    }
+    function answerBlitz(c) {
+      if (!blitzTarget) return;
+      const st = document.getElementById("blitzStatus");
+      if (c === blitzIsTrue) { xp += 5; streak += 1; st.innerText = "✅ Sahi! (+5 XP)"; }
+      else { streak = 0; st.innerText = `❌ Galat! Sahi: ${blitzTarget.meaning}`; }
+      saveState(); setTimeout(loadBlitz, 850);
+    }
+
+    let recognition = null, isListening = false, activeTargetBtn = null;
+    function toggleMic(target, lang) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition, st = document.getElementById("micStatus"), alt = document.getElementById("altSuggestions");
+      if (!SR) { st.innerText = "Chrome browser use karein."; return; }
+      if (isListening && recognition) { recognition.stop(); return; }
+      const inputEl = document.getElementById(target === "word" ? "wordInput" : "meaningInput");
+      activeTargetBtn = document.getElementById(target === "word" ? "micWordBtn" : "micMeaningBtn"); alt.innerHTML = "";
+      recognition = new SR(); recognition.lang = lang; recognition.interimResults = true; recognition.maxAlternatives = 3;
+      recognition.onstart = () => { isListening = true; activeTargetBtn.classList.add("btn-listening"); st.innerText = `Boliye... (${lang})`; };
+      recognition.onresult = (e) => {
+        const r = e.results[e.results.length - 1]; inputEl.value = r[0].transcript.trim();
+        if (r.isFinal && r.length > 1) { alt.innerHTML = ""; for (let i = 0; i < r.length; i++) { const tx = r[i].transcript.trim(), c = document.createElement("button"); c.className = "alt-chip"; c.innerText = tx; c.onclick = () => { inputEl.value = tx; if (target === "word") fetchHindiMeaning(tx); }; alt.appendChild(c); } }
+      };
+      recognition.onerror = (e) => { st.innerText = `Mic error: ${e.error}`; };
+      recognition.onend = () => { isListening = false; if (activeTargetBtn) activeTargetBtn.classList.remove("btn-listening"); st.innerText = inputEl.value ? `Captured: "${inputEl.value}"` : "Mic band."; if (target === "word" && inputEl.value.trim()) fetchHindiMeaning(inputEl.value.trim()); };
+      recognition.start();
+    }
+
+    async function runOCR() {
+      const f = document.getElementById("ocrFile"), st = document.getElementById("ocrStatus"), out = document.getElementById("ocrResult");
+      if (!f.files || !f.files[0]) { st.innerText = "Photo choose karein."; return; }
+      st.innerText = "Scan ho raha hai...";
+      try { const res = await Tesseract.recognize(f.files[0], document.getElementById("ocrLang").value); out.value = res.data.text.split("\n").map(l => l.replace(/[~|=<>_`*]/g, "").trim()).filter(l => l.length >= 2).join("\n"); st.innerText = "Scan complete!"; }
+      catch (err) { st.innerText = "OCR failed: " + err.message; }
+    }
+    function addAllOCRToBatch() {
+      let added = 0;
+      document.getElementById("ocrResult").value.split("\n").map(l => l.trim()).filter(Boolean).forEach(line => {
+        if (line.includes("-") || line.includes(":")) { const sep = line.includes("-") ? "-" : ":", p = line.split(sep), w = p[0].trim(), m = p.slice(1).join(sep).trim(); if (w && m) { batch.push({ word: w, meaning: m }); added++; } }
+      });
+      document.getElementById("saveStatus").innerText = added ? `📥 ${added} words list mein jud gaye!` : "Har line mein '-' ya ':' lagayein."; saveState();
+    }
+
+    function speak(text, lang = "en-IN", rate = 0.88) { if (!window.speechSynthesis) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate; window.speechSynthesis.speak(u); }
+    function nextVoiceWord() { const pool = getPoolBySelect("voiceSetSelect"); if (!pool.length) return; currentRev = pool[Math.floor(Math.random() * pool.length)]; document.getElementById("revWord").innerText = currentRev.word; document.getElementById("revMeaning").style.display = "none"; document.getElementById("revMeaning").innerText = currentRev.meaning; document.getElementById("revStatus").innerText = `Set: ${currentRev.set}`; speak(currentRev.word, "en-IN", 0.88); }
+    function speakCurrentWord() { if (currentRev) speak(currentRev.word, "en-IN", 0.82); }
+    function toggleMeaningRev() { if (!currentRev) return; document.getElementById("revMeaning").style.display = "block"; speak(currentRev.meaning, "hi-IN", 0.9); }
+
+    saveState();
+  </script>
+</body>
+</html>
+
