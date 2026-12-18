@@ -1,9 +1,24 @@
 {
   "name": "VocabExpo+",
   "short_name": "VocabExpo+",
-  "start_url": "./",
+  "id": "vocab-expo-plus",
+  "description": "VocabExpo+ helps you learn and practice vocabulary easily using typing, voice, and photo tools.",
+  "start_url": "/vocab-expo/",
   "display": "standalone",
   "background_color": "#0b1120",
   "theme_color": "#0b1120",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
+
