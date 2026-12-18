@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.avisaigal33_glitch.twa",
+        "sha256_cert_fingerprints": ["C9:35:FC:A3:66:3C:45:4D:DA:18:08:9B:3E:41:4A:51:5A:98:6F:A5:83:0B:7B:CB:06:E1:AF:C2:4C:7E:66:D5"]
+      }
+    }]
