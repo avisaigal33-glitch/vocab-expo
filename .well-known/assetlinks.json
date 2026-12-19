@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "io.github.avisaigal33_glitch.twa",
-        "sha256_cert_fingerprints": ["C9:35:FC:A3:66:3C:45:4D:DA:18:08:9B:3E:41:4A:51:5A:98:6F:A5:83:0B:7B:CB:06:E1:AF:C2:4C:7E:66:D5"]
+        "sha256_cert_fingerprints": ["80:22:C3:4E:A0:DF:45:BA:7F:05:1E:72:0F:6A:B3:9A:6D:9A:25:84:D3:EB:A4:36:92:DC:15:9C:63:ED:DF:C1"]
       }
     }]
