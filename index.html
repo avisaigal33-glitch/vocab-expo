@@ -113,6 +113,15 @@
   </div>
   <span style="font-size:1.2rem;">→</span>
 </div>
+      <div class="card" onclick="openMockTest()" style="cursor:pointer; display:flex; flex-direction:row; justify-content:space-between; align-items:center;">
+  <div>
+    <h3 style="margin:0;">📝 10-Question Mock Test</h3>
+    <p style="margin:4px 0 0; font-size:0.85rem; color:var(--muted);">
+      SSC style (+2 / -0.5) • Random 10 words
+    </p>
+  </div>
+  <span style="font-size:1.2rem;">→</span>
+</div>
     <div class="card" style="display:none;">
 
         <h2>Saved Words (<span id="wordCount">0</span>)</h2>
@@ -207,6 +216,14 @@
       <button onclick="saveEditedWord()">Save</button>
     </div>
   </div>
+</div>
+    <!-- Mock Test Full Screen View -->
+<div id="mockModal" style="display:none; position:fixed; inset:0; background:#0b1120; z-index:999; padding:16px; overflow-y:auto;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+    <h2 style="margin:0;">📝 Mock Test (10 Qs)</h2>
+    <button onclick="closeMockTest()" class="btn-outline" style="padding:6px 12px;">✕ Close</button>
+  </div>
+  <div id="mockBody"></div>
 </div>
   </main>
   <nav class="bottom-nav">
@@ -582,6 +599,109 @@ function deleteDictWord(index) {
   renderDictionary();
 }
 updateDictCount();
+    let mockQuestions = [];
+let mockIndex = 0;
+let mockCorrect = 0;
+let mockWrong = 0;
+let mockSkipped = 0;
+
+function openMockTest() {
+  if (words.length < 4) {
+    alert('Mock Test ke liye kam se kam 4 words save hone chahiye.');
+    return;
+  }
+  const shuffled = [...words].sort(() => Math.random() - 0.5);
+  mockQuestions = shuffled.slice(0, Math.min(10, shuffled.length));
+  mockIndex = 0;
+  mockCorrect = 0;
+  mockWrong = 0;
+  mockSkipped = 0;
+  document.getElementById('mockModal').style.display = 'block';
+  renderMockQuestion();
+}
+
+function closeMockTest() {
+  document.getElementById('mockModal').style.display = 'none';
+}
+
+function renderMockQuestion() {
+  const body = document.getElementById('mockBody');
+  if (mockIndex >= mockQuestions.length) {
+    const score = (mockCorrect * 2) - (mockWrong * 0.5);
+    const totalMarks = mockQuestions.length * 2;
+    body.innerHTML = `
+      <div class="card" style="text-align:center; padding:20px;">
+        <h3 style="margin-top:0;">🎉 Test Complete!</h3>
+        <div style="font-size:2rem; font-weight:bold; margin:10px 0;">${score} / ${totalMarks}</div>
+        <p style="color:var(--muted); margin:6px 0;">
+          ✅ Sahi: ${mockCorrect} &nbsp;|&nbsp; ❌ Galat: ${mockWrong} &nbsp;|&nbsp; ⏭️ Skip: ${mockSkipped}
+        </p>
+        <div class="btn-row" style="margin-top:16px;">
+          <button onclick="openMockTest()">Dobara Dein</button>
+          <button onclick="closeMockTest()" class="btn-outline">Done</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const q = mockQuestions[mockIndex];
+  const otherMeanings = words
+    .filter(w => w.word !== q.word && w.meaning && w.meaning !== q.meaning)
+    .map(w => w.meaning);
+  const uniqueOthers = [...new Set(otherMeanings)].sort(() => Math.random() - 0.5).slice(0, 3);
+  const options = [...uniqueOthers, q.meaning].sort(() => Math.random() - 0.5);
+
+  body.innerHTML = `
+    <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+      <span>Question ${mockIndex + 1} / ${mockQuestions.length}</span>
+      <span>+2 / -0.5</span>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <p style="margin:0 0 6px; font-size:0.85rem; color:var(--muted);">Sahi Hindi meaning chunein:</p>
+      <div style="font-size:1.5rem; font-weight:bold;">${q.word}</div>
+    </div>
+    <div id="mockOptions" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+      ${options.map(opt => `
+        <button class="btn-outline" style="text-align:left; padding:12px; font-size:1rem;"
+          onclick="answerMock(this, '${String(opt).replace(/'/g, "\\'")}', '${String(q.meaning).replace(/'/g, "\\'")}')">
+          ${opt}
+        </button>
+      `).join('')}
+    </div>
+    <button class="btn-outline" style="width:100%;" onclick="skipMock()">Skip Question →</button>
+  `;
+}
+
+function answerMock(btn, selected, correct) {
+  const btns = document.querySelectorAll('#mockOptions button');
+  btns.forEach(b => {
+    b.disabled = true;
+    if (b.innerText.trim() === correct.trim()) {
+      b.style.borderColor = '#22c55e';
+      b.style.color = '#22c55e';
+    }
+  });
+
+  if (selected.trim() === correct.trim()) {
+    mockCorrect++;
+  } else {
+    mockWrong++;
+    btn.style.borderColor = '#ef4444';
+    btn.style.color = '#ef4444';
+  }
+
+  setTimeout(() => {
+    mockIndex++;
+    renderMockQuestion();
+  }, 700);
+}
+
+function skipMock() {
+  mockSkipped++;
+  mockIndex++;
+  renderMockQuestion();
+}
     saveState();
   </script>
   <script>
