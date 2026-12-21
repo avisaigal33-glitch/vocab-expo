@@ -104,7 +104,15 @@
         <h3>VocabExpo⁺ Pro</h3>
         <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;">7-day free trial ke baad <strong>₹99 / 3 Months</strong>.</p>
         <button class="btn-accent" onclick="alert('7-day free trial demo screen ready hai!')">Start 7-Day Free Trial</button>
-      </div>
+      </div><div class="card" onclick="openDictionary()" style="cursor:pointer; display:flex; flex-direction:row; justify-content:space-between; align-items:center;">
+  <div>
+    <h3 style="margin:0;">📖 My Dictionary</h3>
+    <p style="margin:4px 0 0; font-size:0.85rem; color:var(--muted);">
+      Total Words: <span id="dictCount">0</span>
+    </p>
+  </div>
+  <span style="font-size:1.2rem;">→</span>
+</div>
       <div class="card">
         <h2>Saved Words (<span id="wordCount">0</span>)</h2>
         <input id="searchWord" type="text" placeholder="Search word, meaning ya set..." oninput="renderWords()" />
@@ -172,7 +180,33 @@
         <div id="batchList" style="display:flex;flex-direction:column;gap:8px;"></div>
         <div class="btn-row"><button class="btn-outline" onclick="clearBatch()">🗑️ Clear</button><button class="btn-success" onclick="saveBatchAsSet()">✅ Save Set</button></div>
       </div>
-    </section>
+    </section><!-- My Dictionary Full Screen View -->
+<div id="dictModal" style="display:none; position:fixed; inset:0; background:#0b1120; z-index:999; padding:16px; overflow-y:auto;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <h2 style="margin:0;">📖 My Dictionary</h2>
+    <button onclick="closeDictionary()" class="btn-outline" style="padding:6px 12px;">✕ Close</button>
+  </div>
+  <input id="dictSearch" type="text" placeholder="Search word or meaning..." oninput="renderDictionary()" style="margin-bottom:14px;">
+  <div id="dictList" style="display:flex; flex-direction:column; gap:10px;"></div>
+</div>
+
+<!-- Edit Word Popup -->
+<div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="width:100%; max-width:400px;">
+    <h3 style="margin-top:0;">Edit Word</h3>
+    <input id="editIndex" type="hidden">
+    <label>English Word</label>
+    <input id="editWord" type="text" style="margin-bottom:10px;">
+    <label>Hindi Meaning</label>
+    <input id="editMeaning" type="text" style="margin-bottom:10px;">
+    <label>Example Sentence (Optional)</label>
+    <input id="editSentence" type="text" placeholder="e.g. She spoke very clearly." style="margin-bottom:14px;">
+    <div class="btn-row">
+      <button onclick="closeEditModal()" class="btn-outline">Cancel</button>
+      <button onclick="saveEditedWord()">Save</button>
+    </div>
+  </div>
+</div>
   </main>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="switchTab('profile', this)"><span class="nav-icon">👤</span><span>Profile</span></button>
@@ -467,7 +501,86 @@
     function nextVoiceWord() { const pool = getPoolBySelect("voiceSetSelect"); if (!pool.length) return; currentRev = pool[Math.floor(Math.random() * pool.length)]; document.getElementById("revWord").innerText = currentRev.word; document.getElementById("revMeaning").style.display = "none"; document.getElementById("revMeaning").innerText = currentRev.meaning; document.getElementById("revStatus").innerText = `Set: ${currentRev.set}`; speak(currentRev.word, "en-IN", 0.88); }
     function speakCurrentWord() { if (currentRev) speak(currentRev.word, "en-IN", 0.82); }
     function toggleMeaningRev() { if (!currentRev) return; document.getElementById("revMeaning").style.display = "block"; speak(currentRev.meaning, "hi-IN", 0.9); }
+function updateDictCount() {
+  const el = document.getElementById('dictCount');
+  if (el) el.innerText = words.length;
+}
 
+function openDictionary() {
+  document.getElementById('dictModal').style.display = 'block';
+  document.getElementById('dictSearch').value = '';
+  renderDictionary();
+}
+
+function closeDictionary() {
+  document.getElementById('dictModal').style.display = 'none';
+}
+
+function renderDictionary() {
+  const query = (document.getElementById('dictSearch').value || '').trim().toLowerCase();
+  const listEl = document.getElementById('dictList');
+  const filtered = words
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => {
+      const w = (item.word || '').toLowerCase();
+      const m = (item.meaning || '').toLowerCase();
+      return w.includes(query) || m.includes(query);
+    });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<p style="opacity:0.7; text-align:center;">Koi word nahi mila.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(({ item, idx }) => `
+    <div class="card" style="display:flex; flex-direction:row; justify-content:space-between; align-items:flex-start; gap:10px;">
+      <div>
+        <div style="font-weight:bold; font-size:1.05rem;">${item.word || ''} <span class="set-pill">${item.set || 'Starter Set'}</span></div>
+        <div style="color:var(--muted); font-size:0.9rem;">${item.meaning || ''}</div>
+        ${item.sentence ? `<div style="opacity:0.75; font-size:0.8rem; margin-top:4px; font-style:italic;">"${item.sentence}"</div>` : ''}
+      </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button onclick="openEditModal(${idx})" class="btn-outline" style="padding:4px 8px; font-size:0.8rem;">Edit</button>
+        <button onclick="deleteDictWord(${idx})" class="btn-outline" style="padding:4px 8px; font-size:0.8rem; color:#f87171;">Del</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openEditModal(index) {
+  const item = words[index];
+  if (!item) return;
+  document.getElementById('editIndex').value = index;
+  document.getElementById('editWord').value = item.word || '';
+  document.getElementById('editMeaning').value = item.meaning || '';
+  document.getElementById('editSentence').value = item.sentence || '';
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+}
+
+function saveEditedWord() {
+  const index = Number(document.getElementById('editIndex').value);
+  if (!words[index]) return;
+  words[index].word = document.getElementById('editWord').value.trim();
+  words[index].meaning = document.getElementById('editMeaning').value.trim();
+  words[index].sentence = document.getElementById('editSentence').value.trim();
+  saveState();
+  updateDictCount();
+  closeEditModal();
+  renderDictionary();
+}
+
+function deleteDictWord(index) {
+  if (!confirm('Is word ko delete karna chahte hain?')) return;
+  words.splice(index, 1);
+  saveState();
+  updateDictCount();
+  renderDictionary();
+}
+updateDictCount();
     saveState();
   </script>
   <script>
