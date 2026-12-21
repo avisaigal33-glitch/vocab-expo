@@ -94,7 +94,7 @@
   <main>
     <section id="tab-profile" class="tab-panel">
       <div class="card">
-        <h2>Aapki Progress</h2>
+        <h2>Progress</h2>
         <div class="btn-row">
           <div class="word-item" style="flex-direction:column;align-items:flex-start;gap:2px;"><span>Total Words</span><strong id="profileWordCount">0</strong></div>
           <div class="word-item" style="flex-direction:column;align-items:flex-start;gap:2px;"><span>Total Sets</span><strong id="profileSetCount">0</strong></div>
@@ -192,6 +192,15 @@
         </div>
         <div><label>English Word</label><input id="wordInput" type="text" placeholder="e.g. Price" /></div>
         <div><label>Meaning (Auto Hindi / Manual)</label><input id="meaningInput" type="text" placeholder="Apne aap Hindi meaning aayega..." /><div id="autoMeaningStatus" class="auto-status"></div></div>
+        <div>
+  <label>Synonyms (Optional, comma se alag)</label>
+  <input id="wordSyn" type="text" placeholder="e.g. happy, glad, joyful" />
+</div>
+<div>
+  <label>Antonyms (Optional, comma se alag)</label>
+  <input id="wordAnt" type="text" placeholder="e.g. sad, unhappy" />
+</div>
+
         <div id="addMode-voice" style="display:none;flex-direction:column;gap:10px;">
           <div class="btn-row"><button id="micWordBtn" class="btn-accent" onclick="toggleMic('word','en-IN')">🎙️ Word (en-IN)</button><button id="micMeaningBtn" class="btn-accent" onclick="toggleMic('meaning','hi-IN')">🎙️ Meaning (hi-IN)</button></div>
           <div class="status" id="micStatus"></div><div id="altSuggestions" class="alt-box"></div>
@@ -337,18 +346,34 @@
     }
 
     function addToBatch() {
-      const w = document.getElementById("wordInput").value.trim();
-      const m = document.getElementById("meaningInput").value.trim();
-      const s = document.getElementById("saveStatus");
-      if (!w || !m) { s.innerText = "Word aur Meaning dono bharein."; return; }
-      batch.push({ word: w, meaning: m });
-      document.getElementById("wordInput").value = ""; document.getElementById("meaningInput").value = "";
-      document.getElementById("autoMeaningStatus").innerText = ""; document.getElementById("altSuggestions").innerHTML = "";
-      s.innerText = batch.length === 5 ? `5 words ho gaye—ab "Save Set" dabayein!` : `"${w}" list mein jud gaya (${batch.length}/5).`;
-      saveState();
-    }
+  const w = document.getElementById("wordInput").value.trim();
+  const m = document.getElementById("meaningInput").value.trim();
+  const synRaw = document.getElementById("wordSyn").value;
+  const antRaw = document.getElementById("wordAnt").value;
+  const s = document.getElementById("saveStatus");
 
-    function removeFromBatch(i) { batch.splice(i, 1); saveState(); }
+  if (!w || !m) {
+    s.innerText = "Word aur Meaning dono bharein.";
+    return;
+  }
+
+  const syn = synRaw.split(",").map(x => x.trim()).filter(Boolean);
+  const ant = antRaw.split(",").map(x => x.trim()).filter(Boolean);
+
+  batch.push({ word: w, meaning: m, syn, ant });
+
+  document.getElementById("wordInput").value = "";
+  document.getElementById("meaningInput").value = "";
+  document.getElementById("wordSyn").value = "";
+  document.getElementById("wordAnt").value = "";
+  document.getElementById("autoMeaningStatus").innerText = "";
+  document.getElementById("altSuggestions").innerHTML = "";
+  s.innerText = batch.length === 5
+    ? `5 words ho gaye—ab "Save Set" dabayein!`
+    : `"${w}" list mein jud gaya (${batch.length}/5).`;
+  saveState();
+}
+
     function clearBatch() { batch = []; document.getElementById("saveStatus").innerText = "List clear ho gayi."; saveState(); }
 
     function saveBatchAsSet() {
