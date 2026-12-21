@@ -137,6 +137,7 @@
           <button class="game-tile" id="tile-match" onclick="selectGame('match')"><span class="g-icon">⚡</span><span class="g-title">Speed Match</span><span class="g-sub">Jodi milao (+20 XP)</span></button>
           <button class="game-tile" id="tile-scramble" onclick="selectGame('scramble')"><span class="g-icon">🧩</span><span class="g-title">Scramble</span><span class="g-sub">Spelling (+15 XP)</span></button>
           <button class="game-tile" id="tile-blitz" onclick="selectGame('blitz')"><span class="g-icon">⏱️</span><span class="g-title">True / False</span><span class="g-sub">Fast blitz (+5 XP)</span></button>
+          <button class="game-tile" id="tile-brick" onclick="selectGame('brick')"><span class="g-icon">🧱</span><span class="g-title">Brick Game</span><span class="g-sub">Falling meanings (+10 XP)</span></button>
         </div>
       </div>
       <div class="card game-area active" id="game-mcq">
@@ -151,6 +152,18 @@
       <div class="card game-area" id="game-blitz">
         <h2>⏱️ True / False Blitz</h2><div class="big-word" id="blitzWord" style="padding-bottom:4px;">Word</div><div style="text-align:center;font-size:1.2rem;color:#fde68a;font-weight:700;" id="blitzMeaning">= Meaning?</div><div class="btn-row" style="margin-top:8px;"><button class="btn-success" onclick="answerBlitz(true)">✅ Sahi</button><button class="btn-danger" onclick="answerBlitz(false)">❌ Galat</button></div><div class="status" id="blitzStatus" style="text-align:center;"></div><button onclick="loadBlitz()">🔄 Next Card</button>
       </div>
+      <div class="card game-area" id="game-brick">
+  <h2><span>🧱 Brick Game</span><span id="brickScore" style="color:#fbbf24;font-size:0.9rem;">Score: 0 | ❤️ 3</span></h2>
+  <div id="brickArena" style="position:relative; height:280px; background:var(--card-inner); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+    <div id="brickFalling" style="position:absolute; top:10px; left:50%; transform:translateX(-50%); background:#1e293b; border:2px solid #38bdf8; color:#fff; padding:8px 14px; border-radius:10px; font-weight:700; font-size:0.95rem; text-align:center; max-width:85%; cursor:pointer; display:none;" onclick="catchBrick()">Meaning</div>
+    <div style="position:absolute; bottom:10px; left:12px; right:12px; background:rgba(59,130,246,0.18); border:1px solid #3b82f6; border-radius:12px; padding:10px; text-align:center;">
+      <div style="font-size:0.72rem; color:var(--muted);">Target Word</div>
+      <div id="brickTargetWord" style="font-family:'Outfit',sans-serif; font-size:1.3rem; font-weight:800; color:#60a5fa;">Ready?</div>
+    </div>
+  </div>
+  <div class="status" id="brickStatus" style="text-align:center;">Tap the correct meaning as it falls!</div>
+  <button onclick="startBrickGame()">▶️ Start / Restart Brick Game</button>
+</div>
     </section>
     <section id="tab-voice" class="tab-panel">
       <div class="card">
@@ -384,7 +397,10 @@
       else if (activeGame === "match") startMatchGame();
       else if (activeGame === "scramble") loadScramble();
       else if (activeGame === "blitz") loadBlitz();
+      else if (activeGame === "brick") startBrickGame();
+
     }
+
 
     function getPoolBySelect(id) {
       const v = document.getElementById(id).value;
@@ -702,6 +718,101 @@ function skipMock() {
   mockIndex++;
   renderMockQuestion();
 }
+    let brickTimer = null, brickY = 10, brickScore = 0, brickLives = 3;
+let brickTarget = null, brickCurrentMeaning = "", brickIsCorrect = false;
+
+function startBrickGame() {
+  if (brickTimer) clearInterval(brickTimer);
+  if (matchTimerId) clearInterval(matchTimerId);
+  const pool = getPoolBySelect("quizSetSelect");
+  const st = document.getElementById("brickStatus");
+  if (pool.length < 2) {
+    document.getElementById("brickTargetWord").innerText = "2+ words chahiye";
+    st.innerText = "Add at least 2 words first.";
+    return;
+  }
+  brickScore = 0;
+  brickLives = 3;
+  updateBrickHUD();
+  st.innerText = "Tap the correct meaning as it falls!";
+  nextBrickTarget();
+}
+
+function updateBrickHUD() {
+  document.getElementById("brickScore").innerText = `Score: ${brickScore} | ❤️ ${brickLives}`;
+}
+
+function nextBrickTarget() {
+  const pool = getPoolBySelect("quizSetSelect");
+  brickTarget = pool[Math.floor(Math.random() * pool.length)];
+  document.getElementById("brickTargetWord").innerText = brickTarget.word;
+  spawnBrick();
+}
+
+function spawnBrick() {
+  if (brickTimer) clearInterval(brickTimer);
+  const brick = document.getElementById("brickFalling");
+  const pool = words.filter(w => w.meaning && w.meaning !== brickTarget.meaning);
+  brickIsCorrect = Math.random() < 0.45 || pool.length === 0;
+  brickCurrentMeaning = brickIsCorrect
+    ? brickTarget.meaning
+    : pool[Math.floor(Math.random() * pool.length)].meaning;
+
+  brickY = 10;
+  brick.innerText = brickCurrentMeaning;
+  brick.style.top = brickY + "px";
+  brick.style.borderColor = "#38bdf8";
+  brick.style.display = "block";
+
+  brickTimer = setInterval(() => {
+    brickY += 2.2;
+    brick.style.top = brickY + "px";
+    if (brickY >= 175) {
+      clearInterval(brickTimer);
+      brick.style.display = "none";
+      if (brickIsCorrect) {
+        brickLives -= 1;
+        document.getElementById("brickStatus").innerText = `❌ Missed! Correct: ${brickTarget.meaning}`;
+        updateBrickHUD();
+        if (brickLives <= 0) {
+          document.getElementById("brickStatus").innerText = `Game Over! Final Score: ${brickScore}`;
+          return;
+        }
+      }
+      setTimeout(spawnBrick, 400);
+    }
+  }, 40);
+}
+
+function catchBrick() {
+  if (!brickTarget || brickLives <= 0) return;
+  if (brickTimer) clearInterval(brickTimer);
+  const brick = document.getElementById("brickFalling");
+  brick.style.display = "none";
+  const st = document.getElementById("brickStatus");
+
+  if (brickIsCorrect) {
+    brickScore += 10;
+    xp += 10;
+    streak += 1;
+    st.innerText = "✅ Correct catch! (+10 XP)";
+    updateBrickHUD();
+    saveState();
+    setTimeout(nextBrickTarget, 450);
+  } else {
+    brickLives -= 1;
+    streak = 0;
+    st.innerText = "❌ Wrong meaning!";
+    updateBrickHUD();
+    saveState();
+    if (brickLives <= 0) {
+      st.innerText = `Game Over! Final Score: ${brickScore}`;
+      return;
+    }
+    setTimeout(spawnBrick, 450);
+  }
+}
+
     saveState();
   </script>
   <script>
