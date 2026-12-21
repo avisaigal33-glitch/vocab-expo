@@ -115,7 +115,7 @@
 </div>
       <div class="card" onclick="openMockTest()" style="cursor:pointer; display:flex; flex-direction:row; justify-content:space-between; align-items:center;">
   <div>
-    <h3 style="margin:0;">📝 10-Question Mock Test</h3>
+    <h3 style="margin:0;">📝 Mock Test</h3>
     <p style="margin:4px 0 0; font-size:0.85rem; color:var(--muted);">
       SSC style (+2 / -0.5) • Random 10 words
     </p>
@@ -220,7 +220,7 @@
     <!-- Mock Test Full Screen View -->
 <div id="mockModal" style="display:none; position:fixed; inset:0; background:#0b1120; z-index:999; padding:16px; overflow-y:auto;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-    <h2 style="margin:0;">📝 Mock Test (10 Qs)</h2>
+    <h2 style="margin:0;">📝 Mock Test</h2>
     <button onclick="closeMockTest()" class="btn-outline" style="padding:6px 12px;">✕ Close</button>
   </div>
   <div id="mockBody"></div>
@@ -658,7 +658,7 @@ function renderMockQuestion() {
       <span>+2 / -0.5</span>
     </div>
     <div class="card" style="margin-bottom:14px;">
-      <p style="margin:0 0 6px; font-size:0.85rem; color:var(--muted);">Sahi Hindi meaning chunein:</p>
+      <p style="margin:0 0 6px; font-size:0.85rem; color:var(--muted);">Choose the correct meaning:</p>
       <div style="font-size:1.5rem; font-weight:bold;">${q.word}</div>
     </div>
     <div id="mockOptions" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
