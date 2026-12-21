@@ -1098,14 +1098,107 @@ function updateBucketHUD() {
   document.getElementById("bkScore").innerText = bkScore;
   document.getElementById("bkLives").innerText = bkLives;
 }
-
 function startOrPauseBucket() {
   if (bkRunning) {
     stopBucketLoop();
     document.getElementById("bkStartBtn").innerText = "RESUME";
     return;
   }
-  document.getElementById("bkStatusBanner").style.display = "none
+  document.getElementById("bkStatusBanner").style.display = "none";
+  document.getElementById("bkStartBtn").innerText = "PAUSE";
+  bkRunning = true;
+  if (!bkCurrentItem) spawnNextBucketWord();
+  bkTimer = setInterval(tickBucketWord, 45);
+}
+
+function stopBucketLoop() {
+  bkRunning = false;
+  if (bkTimer) clearInterval(bkTimer);
+  bkTimer = null;
+}
+
+function spawnNextBucketWord() {
+  if (bkTargets.every(t => t.count >= 5) || bkPool.length === 0) {
+    stopBucketLoop();
+    document.getElementById("bkFallingWord").style.display = "none";
+    const b = document.getElementById("bkStatusBanner");
+    b.style.display = "block";
+    b.innerHTML = `🎉 <b>Shandar! Round Complete!</b><br>Score: ${bkScore}<br>Mode badlein ya START dabakar dobara khelein.`;
+    document.getElementById("bkStartBtn").innerText = "RESTART";
+    return;
+  }
+  bkCurrentItem = bkPool.shift();
+  bkFallY = 16;
+  const el = document.getElementById("bkFallingWord");
+  el.innerText = bkCurrentItem.text;
+  el.style.display = "block";
+  positionFallingWord();
+}
+
+function positionFallingWord() {
+  const el = document.getElementById("bkFallingWord");
+  const percents = [17, 50, 83];
+  el.style.left = percents[bkLane] + "%";
+  el.style.top = bkFallY + "px";
+}
+
+function moveBucketLane(dir) {
+  bkLane = Math.max(0, Math.min(2, bkLane + dir));
+  renderBuckets();
+  if (bkCurrentItem) positionFallingWord();
+}
+
+function dropBucketWordFast() {
+  if (!bkRunning || !bkCurrentItem) return;
+  const arenaH = document.getElementById("bkArena").clientHeight;
+  bkFallY = arenaH - 115;
+  checkBucketLanding();
+}
+
+function tickBucketWord() {
+  if (!bkRunning || !bkCurrentItem) return;
+  const arenaH = document.getElementById("bkArena").clientHeight;
+  bkFallY += 2.6;
+  positionFallingWord();
+  if (bkFallY >= arenaH - 115) {
+    checkBucketLanding();
+  }
+}
+
+function checkBucketLanding() {
+  if (!bkCurrentItem) return;
+  if (bkLane === bkCurrentItem.targetIdx) {
+    bkTargets[bkLane].count++;
+    bkScore += 10;
+  } else {
+    bkLives--;
+    bkPool.push(bkCurrentItem);
+  }
+  updateBucketHUD();
+  renderBuckets();
+
+  if (bkLives <= 0) {
+    stopBucketLoop();
+    document.getElementById("bkFallingWord").style.display = "none";
+    const b = document.getElementById("bkStatusBanner");
+    b.style.display = "block";
+    b.innerHTML = `💔 <b>Game Over!</b><br>Final Score: ${bkScore}<br>Dobara khelne ke liye START dabayein.`;
+    bkCurrentItem = null;
+    document.getElementById("bkStartBtn").innerText = "START";
+    prepareBucketBoard();
+    return;
+  }
+
+  bkCurrentItem = null;
+  spawnNextBucketWord();
+}
+
+window.addEventListener("popstate", () => {
+  const bm = document.getElementById("bucketModal");
+  if (bm && bm.style.display === "flex") {
+    closeBucketGame();
+  }
+});
 
     saveState();
   </script>
