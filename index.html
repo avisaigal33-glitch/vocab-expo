@@ -153,16 +153,25 @@
         <h2>⏱️ True / False Blitz</h2><div class="big-word" id="blitzWord" style="padding-bottom:4px;">Word</div><div style="text-align:center;font-size:1.2rem;color:#fde68a;font-weight:700;" id="blitzMeaning">= Meaning?</div><div class="btn-row" style="margin-top:8px;"><button class="btn-success" onclick="answerBlitz(true)">✅ Sahi</button><button class="btn-danger" onclick="answerBlitz(false)">❌ Galat</button></div><div class="status" id="blitzStatus" style="text-align:center;"></div><button onclick="loadBlitz()">🔄 Next Card</button>
       </div>
       <div class="card game-area" id="game-brick">
-  <h2><span>🧱 Brick Game</span><span id="brickScore" style="color:#fbbf24;font-size:0.9rem;">Score: 0 | ❤️ 3</span></h2>
-  <div id="brickArena" style="position:relative; height:280px; background:var(--card-inner); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
-    <div id="brickFalling" style="position:absolute; top:10px; left:50%; transform:translateX(-50%); background:#1e293b; border:2px solid #38bdf8; color:#fff; padding:8px 14px; border-radius:10px; font-weight:700; font-size:0.95rem; text-align:center; max-width:85%; cursor:pointer; display:none;" onclick="catchBrick()">Meaning</div>
-    <div style="position:absolute; bottom:10px; left:12px; right:12px; background:rgba(59,130,246,0.18); border:1px solid #3b82f6; border-radius:12px; padding:10px; text-align:center;">
-      <div style="font-size:0.72rem; color:var(--muted);">Target Word</div>
-      <div id="brickTargetWord" style="font-family:'Outfit',sans-serif; font-size:1.3rem; font-weight:800; color:#60a5fa;">Ready?</div>
+        <button onclick="backToGamesHub()" style="margin-bottom:8px; padding:6px 12px; font-size:0.8rem; width:auto; background:#334155;">⬅️ Back to Games</button>
+    <h2><span>🧱 Brick Game (5-Lane)</span><span id="brickScore" style="color:#fbbf24;font-size:0.9rem;">Score: 0 | ❤️ 3</span></h2>
+  <div id="brickArena" style="position:relative; height:290px; background:var(--card-inner); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+    <div id="brickFalling" style="position:absolute; top:8px; width:19%; margin-left:0.5%; background:#1e293b; border:2px solid #38bdf8; color:#fff; padding:6px 2px; border-radius:8px; font-weight:700; font-size:0.72rem; text-align:center; word-break:break-word; z-index:2; display:none;">Meaning</div>
+    <div id="brickLanes" style="position:absolute; bottom:8px; left:4px; right:4px; display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; height:64px;">
+      <div class="b-lane" id="bLane0" style="background:rgba(59,130,246,0.18); border:1px solid #3b82f6; border-radius:8px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:0.68rem; font-weight:700; color:#60a5fa; padding:2px; word-break:break-word;">W1</div>
+      <div class="b-lane" id="bLane1" style="background:rgba(148,163,184,0.1); border:1px dashed #64748b; border-radius:8px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:0.65rem; color:#94a3b8; padding:2px;">🗑️<br>Trash</div>
+      <div class="b-lane" id="bLane2" style="background:rgba(59,130,246,0.18); border:1px solid #3b82f6; border-radius:8px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:0.68rem; font-weight:700; color:#60a5fa; padding:2px; word-break:break-word;">W2</div>
+      <div class="b-lane" id="bLane3" style="background:rgba(148,163,184,0.1); border:1px dashed #64748b; border-radius:8px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:0.65rem; color:#94a3b8; padding:2px;">🗑️<br>Trash</div>
+      <div class="b-lane" id="bLane4" style="background:rgba(59,130,246,0.18); border:1px solid #3b82f6; border-radius:8px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:0.68rem; font-weight:700; color:#60a5fa; padding:2px; word-break:break-word;">W3</div>
     </div>
   </div>
-  <div class="status" id="brickStatus" style="text-align:center;">Tap the correct meaning as it falls!</div>
-  <button onclick="startBrickGame()">▶️ Start / Restart Brick Game</button>
+  <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">
+    <button onclick="moveBrick(-1)" style="padding:10px;">◀️ Left</button>
+    <button onclick="dropBrickFast()" style="padding:10px; background:#0284c7;">⏬ Drop</button>
+    <button onclick="moveBrick(1)" style="padding:10px;">Right ▶️</button>
+  </div>
+  <div class="status" id="brickStatus" style="text-align:center;">Match meaning to its Word, or drop wrong ones in Trash!</div>
+  <button onclick="startBrickGame()">▶️ Start / Restart 5-Lane Brick</button>
 </div>
     </section>
     <section id="tab-voice" class="tab-panel">
@@ -382,14 +391,25 @@
       document.getElementById("addMode-photo").style.display = mode === "photo" ? "flex" : "none";
     }
 
-    function selectGame(k) {
-      activeGame = k;
-      document.querySelectorAll(".game-tile").forEach(t => t.classList.remove("active"));
-      document.getElementById(`tile-${k}`).classList.add("active");
-      document.querySelectorAll(".game-area").forEach(a => a.classList.remove("active"));
-      document.getElementById(`game-${k}`).classList.add("active");
-      refreshActiveGame();
-    }
+function selectGame(k) {
+  activeGame = k;
+  document.querySelectorAll(".game-tile").forEach(t => t.classList.remove("active"));
+  document.getElementById(`tile-${k}`).classList.add("active");
+  document.querySelectorAll(".game-area").forEach(a => a.classList.remove("active"));
+  document.getElementById(`game-${k}`).classList.add("active");
+  const hub = document.querySelector(".game-grid");
+  if (hub && k === "brick") hub.style.display = "none";
+  refreshActiveGame();
+}
+
+function backToGamesHub() {
+  if (typeof brickTimer !== "undefined" && brickTimer) clearInterval(brickTimer);
+  const hub = document.querySelector(".game-grid");
+  if (hub) hub.style.display = "";
+  document.querySelectorAll(".game-area").forEach(a => a.classList.remove("active"));
+  document.querySelectorAll(".game-tile").forEach(t => t.classList.remove("active"));
+}
+
 
     function refreshActiveGame() {
       if (matchTimerId) clearInterval(matchTimerId);
@@ -397,7 +417,8 @@
       else if (activeGame === "match") startMatchGame();
       else if (activeGame === "scramble") loadScramble();
       else if (activeGame === "blitz") loadBlitz();
-      else if (activeGame === "brick") startBrickGame();
+      else if (activeGame === "brick") prepareBrickGame();
+
 
     }
 
@@ -718,99 +739,126 @@ function skipMock() {
   mockIndex++;
   renderMockQuestion();
 }
-    let brickTimer = null, brickY = 10, brickScore = 0, brickLives = 3;
-let brickTarget = null, brickCurrentMeaning = "", brickIsCorrect = false;
+let brickTimer = null, brickY = 8, brickCol = 2, brickScore = 0, brickLives = 3;
+let brickWords = [], brickCurrentMeaning = "", brickCorrectCol = -1;
+
+function prepareBrickGame() {
+  if (brickTimer) clearInterval(brickTimer);
+  const st = document.getElementById("brickStatus");
+  const fb = document.getElementById("brickFalling");
+  if (fb) fb.style.display = "none";
+  if (st) st.innerText = "Tap Start to begin 5-Lane Brick Game!";
+  document.getElementById("brickScore").innerText = `Score: ${brickScore} | ❤️ ${brickLives}`;
+}
 
 function startBrickGame() {
   if (brickTimer) clearInterval(brickTimer);
   if (matchTimerId) clearInterval(matchTimerId);
   const pool = getPoolBySelect("quizSetSelect");
   const st = document.getElementById("brickStatus");
-  if (pool.length < 2) {
-    document.getElementById("brickTargetWord").innerText = "2+ words chahiye";
-    st.innerText = "Add at least 2 words first.";
+  if (pool.length < 3) {
+    st.innerText = "Add at least 3 words first!";
     return;
   }
   brickScore = 0;
   brickLives = 3;
   updateBrickHUD();
-  st.innerText = "Tap the correct meaning as it falls!";
-  nextBrickTarget();
+  const shuffled = [...pool].sort(() => Math.random() - 0.5);
+  brickWords = [shuffled[0], shuffled[1], shuffled[2]];
+  renderBrickLanes();
+  st.innerText = "Use ◀️ Left / Right ▶️ to match meaning or drop wrong ones in Trash!";
+  spawnBrick();
+}
+
+function renderBrickLanes() {
+  document.getElementById("bLane0").innerText = brickWords[0] ? brickWords[0].word : "W1";
+  document.getElementById("bLane2").innerText = brickWords[1] ? brickWords[1].word : "W2";
+  document.getElementById("bLane4").innerText = brickWords[2] ? brickWords[2].word : "W3";
 }
 
 function updateBrickHUD() {
   document.getElementById("brickScore").innerText = `Score: ${brickScore} | ❤️ ${brickLives}`;
 }
 
-function nextBrickTarget() {
-  const pool = getPoolBySelect("quizSetSelect");
-  brickTarget = pool[Math.floor(Math.random() * pool.length)];
-  document.getElementById("brickTargetWord").innerText = brickTarget.word;
-  spawnBrick();
-}
-
 function spawnBrick() {
   if (brickTimer) clearInterval(brickTimer);
   const brick = document.getElementById("brickFalling");
-  const pool = words.filter(w => w.meaning && w.meaning !== brickTarget.meaning);
-  brickIsCorrect = Math.random() < 0.45 || pool.length === 0;
-  brickCurrentMeaning = brickIsCorrect
-    ? brickTarget.meaning
-    : pool[Math.floor(Math.random() * pool.length)].meaning;
+  const activeMeanings = brickWords.map(w => w.meaning);
+  const distractors = words.filter(w => w.meaning && !activeMeanings.includes(w.meaning));
 
-  brickY = 10;
+  const isMatch = Math.random() < 0.6 || distractors.length === 0;
+  if (isMatch) {
+    const pickIdx = Math.floor(Math.random() * 3);
+    brickCurrentMeaning = brickWords[pickIdx].meaning;
+    brickCorrectCol = pickIdx * 2; // 0, 2, or 4
+  } else {
+    brickCurrentMeaning = distractors[Math.floor(Math.random() * distractors.length)].meaning;
+    brickCorrectCol = -1; // Trash lanes (1 or 3)
+  }
+
+  brickCol = Math.floor(Math.random() * 5);
+  brickY = 8;
   brick.innerText = brickCurrentMeaning;
+  brick.style.left = (brickCol * 20) + "%";
   brick.style.top = brickY + "px";
-  brick.style.borderColor = "#38bdf8";
   brick.style.display = "block";
 
   brickTimer = setInterval(() => {
-    brickY += 2.2;
+    brickY += 1.8;
     brick.style.top = brickY + "px";
-    if (brickY >= 175) {
-      clearInterval(brickTimer);
-      brick.style.display = "none";
-      if (brickIsCorrect) {
-        brickLives -= 1;
-        document.getElementById("brickStatus").innerText = `❌ Missed! Correct: ${brickTarget.meaning}`;
-        updateBrickHUD();
-        if (brickLives <= 0) {
-          document.getElementById("brickStatus").innerText = `Game Over! Final Score: ${brickScore}`;
-          return;
-        }
-      }
-      setTimeout(spawnBrick, 400);
-    }
-  }, 40);
+    if (brickY >= 195) resolveBrickDrop();
+  }, 45);
 }
 
-function catchBrick() {
-  if (!brickTarget || brickLives <= 0) return;
-  if (brickTimer) clearInterval(brickTimer);
-  const brick = document.getElementById("brickFalling");
-  brick.style.display = "none";
-  const st = document.getElementById("brickStatus");
+function moveBrick(dir) {
+  if (brickLives <= 0 || !brickTimer) return;
+  brickCol = Math.max(0, Math.min(4, brickCol + dir));
+  document.getElementById("brickFalling").style.left = (brickCol * 20) + "%";
+}
 
-  if (brickIsCorrect) {
+function dropBrickFast() {
+  if (brickLives <= 0 || !brickTimer) return;
+  resolveBrickDrop();
+}
+
+function resolveBrickDrop() {
+  if (brickTimer) clearInterval(brickTimer);
+  brickTimer = null;
+  document.getElementById("brickFalling").style.display = "none";
+  const st = document.getElementById("brickStatus");
+  const isTrashLane = (brickCol === 1 || brickCol === 3);
+
+  if (brickCorrectCol === -1 && isTrashLane) {
+    brickScore += 5;
+    xp += 5;
+    st.innerText = "🗑️ Good dodge! Dropped wrong meaning in Trash (+5 XP)";
+  } else if (brickCorrectCol === brickCol) {
     brickScore += 10;
     xp += 10;
     streak += 1;
-    st.innerText = "✅ Correct catch! (+10 XP)";
-    updateBrickHUD();
-    saveState();
-    setTimeout(nextBrickTarget, 450);
+    st.innerText = "✅ Perfect match! (+10 XP)";
+    const wordIdx = brickCol / 2;
+    const pool = getPoolBySelect("quizSetSelect");
+    const others = pool.filter(w => !brickWords.some(bw => bw.word === w.word));
+    if (others.length > 0) {
+      brickWords[wordIdx] = others[Math.floor(Math.random() * others.length)];
+      renderBrickLanes();
+    }
   } else {
     brickLives -= 1;
     streak = 0;
-    st.innerText = "❌ Wrong meaning!";
-    updateBrickHUD();
-    saveState();
-    if (brickLives <= 0) {
-      st.innerText = `Game Over! Final Score: ${brickScore}`;
-      return;
-    }
-    setTimeout(spawnBrick, 450);
+    st.innerText = brickCorrectCol === -1
+      ? "❌ That was a wrong meaning! Should go in Trash."
+      : `❌ Missed! It belonged to ${brickWords[brickCorrectCol / 2].word}.`;
   }
+
+  updateBrickHUD();
+  saveState();
+  if (brickLives <= 0) {
+    st.innerText = `Game Over! Final Score: ${brickScore}`;
+    return;
+  }
+  setTimeout(spawnBrick, 450);
 }
 
     saveState();
