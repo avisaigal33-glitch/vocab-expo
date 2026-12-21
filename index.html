@@ -860,6 +860,72 @@ function resolveBrickDrop() {
   }
   setTimeout(spawnBrick, 450);
 }
+// Phone Back Button Support (In-App Navigation)
+let currentTabName = "add";
+
+function pushNavState(view) {
+  history.pushState({ view }, "");
+}
+
+const origSwitchTab = switchTab;
+switchTab = function(name, btn) {
+  if (name !== currentTabName) {
+    currentTabName = name;
+    pushNavState("tab:" + name);
+  }
+  origSwitchTab(name, btn);
+};
+
+const origSelectGame = selectGame;
+selectGame = function(k) {
+  pushNavState("game:" + k);
+  origSelectGame(k);
+};
+
+const origOpenDict = openDictionary;
+openDictionary = function() {
+  pushNavState("modal:dict");
+  origOpenDict();
+};
+
+const origOpenMock = openMockTest;
+openMockTest = function() {
+  pushNavState("modal:mock");
+  origOpenMock();
+};
+
+window.addEventListener("popstate", () => {
+  // 1. Agar Edit popup khula hai to band karein
+  const editModal = document.getElementById("editModal");
+  if (editModal && editModal.style.display === "flex") {
+    closeEditModal();
+    return;
+  }
+  // 2. Agar Dictionary khuli hai to band karein
+  const dictModal = document.getElementById("dictModal");
+  if (dictModal && dictModal.style.display === "block") {
+    closeDictionary();
+    return;
+  }
+  // 3. Agar Mock Test khula hai to band karein
+  const mockModal = document.getElementById("mockModal");
+  if (mockModal && mockModal.style.display === "block") {
+    closeMockTest();
+    return;
+  }
+  // 4. Agar Brick Game (ya koi game hub chhupa hua hai) to wapas Games Hub par aayein
+  const hub = document.querySelector(".game-grid");
+  if (hub && hub.style.display === "none") {
+    backToGamesHub();
+    return;
+  }
+  // 5. Agar Add tab ke alawa kisi aur tab par hain to Add (Home) tab par aayein
+  if (currentTabName !== "add") {
+    currentTabName = "add";
+    const addBtn = document.querySelector('.nav-btn[onclick*="add"]');
+    if (addBtn) origSwitchTab("add", addBtn);
+  }
+});
 
     saveState();
   </script>
