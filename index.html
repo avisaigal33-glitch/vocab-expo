@@ -102,6 +102,17 @@
     .nav-btn { background: transparent; color: var(--muted); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.76rem; border-radius: 10px; }
     .nav-btn.active { color: #60a5fa; font-weight: 700; background: rgba(59,130,246,0.12); }
     .nav-icon { font-size: 1.2rem; }
+   /* Brick Game Full Screen Mode */
+#game-brick.brick-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: #0b1120;
+  margin: 0;
+  border-radius: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
   </style>
 </head>
 <body>
@@ -205,7 +216,7 @@
     <button onclick="moveBrick(1)" style="padding:10px;">Right ▶️</button>
   </div>
   <div class="status" id="brickStatus" style="text-align:center;">Match meaning to its Word, or drop wrong ones in Trash!</div>
-  <button onclick="startBrickGame()">▶️ Start / Restart 5-Lane Brick</button>
+  <button id="brickStartPauseBtn" type="button" onclick="toggleBrickStartPause()">▶️ Start</button>     
 </div>
     </section>
     <section id="tab-voice" class="tab-panel">
@@ -1657,6 +1668,65 @@ window.addEventListener("popstate", () => {
   window.updatePremiumUI = function() {
     if (typeof oldUpdatePremiumUI === "function") oldUpdatePremiumUI();
     updateAdVisibility();
+  };
+</script>
+<script>
+  let brickPaused = false;
+  let brickRunning = false;
+
+  function openBrickFullscreen() {
+    const brickDiv = document.getElementById("game-brick");
+    if (brickDiv) brickDiv.classList.add("brick-fullscreen");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "none";
+  }
+
+  function closeBrickFullscreen() {
+    const brickDiv = document.getElementById("game-brick");
+    if (brickDiv) brickDiv.classList.remove("brick-fullscreen");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "";
+
+    brickPaused = false;
+    brickRunning = false;
+    const btn = document.getElementById("brickStartPauseBtn");
+    if (btn) btn.textContent = "▶️ Start";
+  }
+
+  function toggleBrickStartPause() {
+    const btn = document.getElementById("brickStartPauseBtn");
+
+    if (!brickRunning) {
+      brickRunning = true;
+      brickPaused = false;
+      if (btn) btn.textContent = "⏸ Pause";
+      if (typeof startBrickGame === "function") startBrickGame();
+    } else if (!brickPaused) {
+      brickPaused = true;
+      if (btn) btn.textContent = "▶️ Resume";
+      if (typeof brickLoop !== "undefined" && brickLoop) clearInterval(brickLoop);
+    } else {
+      brickPaused = false;
+      if (btn) btn.textContent = "⏸ Pause";
+      if (typeof resumeBrickLoop === "function") {
+        resumeBrickLoop();
+      } else if (typeof brickTick === "function") {
+        brickLoop = setInterval(brickTick, 80);
+      }
+    }
+  }
+
+  // Automatic hook: selectGame aur backToGamesHub ke saath jodne ke liye
+  const origSelectGame = window.selectGame;
+  window.selectGame = function(k) {
+    if (typeof origSelectGame === "function") origSelectGame(k);
+    if (k === "brick") openBrickFullscreen();
+  };
+
+  const origBackToGamesHub = window.backToGamesHub;
+  window.backToGamesHub = function() {
+    closeBrickFullscreen();
+    if (typeof origBackToGamesHub === "function") origBackToGamesHub();
   };
 </script>
 
