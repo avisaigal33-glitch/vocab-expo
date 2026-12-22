@@ -1687,6 +1687,10 @@ window.addEventListener("popstate", () => {
     const gamesHubCard = document.querySelector("#tab-game > .card");
     if (gamesHubCard) gamesHubCard.style.display = "";
 
+    if (typeof brickTimer !== "undefined" && brickTimer) {
+      clearInterval(brickTimer);
+      brickTimer = null;
+    }
     brickPaused = false;
     brickRunning = false;
     const btn = document.getElementById("brickStartPauseBtn");
@@ -1697,36 +1701,49 @@ window.addEventListener("popstate", () => {
     const btn = document.getElementById("brickStartPauseBtn");
 
     if (!brickRunning) {
+      // Naya game shuru karo
       brickRunning = true;
       brickPaused = false;
       if (btn) btn.textContent = "⏸ Pause";
       if (typeof startBrickGame === "function") startBrickGame();
     } else if (!brickPaused) {
+      // Pause karo
       brickPaused = true;
       if (btn) btn.textContent = "▶️ Resume";
-      if (typeof brickLoop !== "undefined" && brickLoop) clearInterval(brickLoop);
+      if (typeof brickTimer !== "undefined" && brickTimer) {
+        clearInterval(brickTimer);
+        brickTimer = null;
+      }
     } else {
+      // Resume karo (wahin se jahan ruka tha)
       brickPaused = false;
       if (btn) btn.textContent = "⏸ Pause";
-      if (typeof resumeBrickLoop === "function") {
-        resumeBrickLoop();
-      } else if (typeof brickTick === "function") {
-        brickLoop = setInterval(brickTick, 80);
+      const brick = document.getElementById("brickFalling");
+      if (brick && brick.style.display === "block") {
+        brickTimer = setInterval(() => {
+          brickY += 1.8;
+          brick.style.top = brickY + "px";
+          if (brickY >= 195 && typeof resolveBrickDrop === "function") {
+            resolveBrickDrop();
+          }
+        }, 45);
+      } else if (typeof spawnBrick === "function") {
+        spawnBrick();
       }
     }
   }
 
-  // Automatic hook: selectGame aur backToGamesHub ke saath jodne ke liye
-  const origSelectGame = window.selectGame;
+  // Automatic hooks: selectGame aur backToGamesHub ke saath jodne ke liye
+  const origSelectGameFS = window.selectGame;
   window.selectGame = function(k) {
-    if (typeof origSelectGame === "function") origSelectGame(k);
+    if (typeof origSelectGameFS === "function") origSelectGameFS(k);
     if (k === "brick") openBrickFullscreen();
   };
 
-  const origBackToGamesHub = window.backToGamesHub;
+  const origBackToGamesHubFS = window.backToGamesHub;
   window.backToGamesHub = function() {
     closeBrickFullscreen();
-    if (typeof origBackToGamesHub === "function") origBackToGamesHub();
+    if (typeof origBackToGamesHubFS === "function") origBackToGamesHubFS();
   };
 </script>
 
