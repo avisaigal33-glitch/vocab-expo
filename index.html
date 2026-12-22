@@ -367,7 +367,7 @@
 
     function updateSetDropdowns() {
       const sets = getUniqueSets();
-      ["quizSetSelect", "voiceSetSelect"].forEach(id => {
+      ["quizSetSelect", "voiceSetSelect", "brickSetSelect"].forEach(id => {
         const sel = document.getElementById(id), prev = sel.value;
         sel.innerHTML = `<option value="ALL">All Words (${words.length})</option>`;
         sets.forEach(s => {
