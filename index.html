@@ -896,7 +896,8 @@ function spawnBrick() {
   brickTimer = setInterval(() => {
     brickY += currentSpeed;
     brick.style.top = brickY + "px";
-    if (brickY >= 195) resolveBrickDrop();
+        const dropLimit = brick.parentElement.clientHeight - brick.offsetHeight - 85;
+    if (brickY >= dropLimit) resolveBrickDrop();
   }, 45);
 }
 
