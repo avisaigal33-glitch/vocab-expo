@@ -240,7 +240,7 @@
       <div class="card">
         <h2><span>Games Hub</span><select id="quizSetSelect" onchange="refreshActiveGame()" style="width:auto;padding:6px 10px;font-size:0.8rem;"><option value="ALL">All Words</option></select></h2>
         <div class="game-grid">
-          <button class="game-tile active" id="tile-mcq" onclick="selectGame('mcq')"><span class="g-icon">🎯</span><span class="g-title">MCQ Quiz</span><span class="g-sub">4 options (+10 XP)</span></button>
+          <button class="game-tile" id="tile-mcq" onclick="selectGame('mcq')"><span class="g-icon">🎯</span><span class="g-title">MCQ Quiz</span><span class="g-sub">4 options (+10 XP)</span></button>
           <button class="game-tile" id="tile-match" onclick="selectGame('match')"><span class="g-icon">⚡</span><span class="g-title">Speed Match</span><span class="g-sub">Jodi milao (+20 XP)</span></button>
           <button class="game-tile" id="tile-scramble" onclick="selectGame('scramble')"><span class="g-icon">🧩</span><span class="g-title">Scramble</span><span class="g-sub">Spelling (+15 XP)</span></button>
           <button class="game-tile" id="tile-blitz" onclick="selectGame('blitz')"><span class="g-icon">⏱️</span><span class="g-title">True / False</span><span class="g-sub">Fast blitz (+5 XP)</span></button>
@@ -253,7 +253,7 @@
 
         </div>
       </div>
-      <div class="card game-area active" id="game-mcq">
+      <div class="card game-area" id="game-mcq">
         <h2>🎯 MCQ Quiz</h2><div class="big-word" id="quizWord">Ready?</div><div id="quizOptions" style="display:flex;flex-direction:column;gap:8px;"></div><div class="status" id="quizStatus" style="text-align:center;"></div><button onclick="loadQuiz()">🔄 New Question</button>
       </div>
       <div class="card game-area" id="game-match">
