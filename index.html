@@ -2119,7 +2119,59 @@ window.addEventListener("popstate", () => {
     }
   });
 </script>
+<script>
+  (function setupBucketSetSelector() {
+    function addDropdown() {
+      // Bucket game ka container dhoondhein
+      const bucketDiv = document.getElementById("game-bucket") || document.querySelector(".bucket-fullscreen");
+      if (!bucketDiv || document.getElementById("bucketSetSelect")) return;
 
+      // Dropdown wrapper banayein
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "padding: 6px 12px; display: flex; justify-content: center; gap: 8px; align-items: center;";
+
+      const label = document.createElement("span");
+      label.innerText = "Set:";
+      label.style.cssText = "color: #94a3b8; font-size: 0.85rem; font-weight: 600;";
+
+      const sel = document.createElement("select");
+      sel.id = "bucketSetSelect";
+      sel.style.cssText = "background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; max-width: 200px;";
+
+      // Purane quizSetSelect se saare sets copy karein
+      const sourceSel = document.getElementById("quizSetSelect");
+      if (sourceSel && sourceSel.options.length > 0) {
+        sel.innerHTML = sourceSel.innerHTML;
+      } else {
+        sel.innerHTML = '<option value="all">All Words</option>';
+      }
+
+      sel.onchange = () => {
+        if (typeof startBucketGame === "function") startBucketGame();
+        else if (typeof initBucketGame === "function") initBucketGame();
+      };
+
+      wrap.appendChild(label);
+      wrap.appendChild(sel);
+
+      // Top header ke theek neeche lagayein
+      const firstChild = bucketDiv.firstElementChild;
+      if (firstChild && firstChild.nextSibling) {
+        bucketDiv.insertBefore(wrap, firstChild.nextSibling);
+      } else {
+        bucketDiv.prepend(wrap);
+      }
+    }
+
+    // Game khulne par dropdown dikhayein
+    const origSelect = window.selectGame;
+    window.selectGame = function(k) {
+      if (typeof origSelect === "function") origSelect(k);
+      if (k === "bucket") setTimeout(addDropdown, 100);
+    };
+    setTimeout(addDropdown, 500);
+  })();
+</script>
 </body>
 </html>
 
