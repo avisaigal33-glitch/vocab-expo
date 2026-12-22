@@ -2268,6 +2268,69 @@ window.addEventListener("popstate", () => {
     setTimeout(addLearnToSpeakUI, 400);
   })();
 </script>
+<script>
+  (function addSynAntVoiceButtons() {
+    function setup() {
+      const voiceBox = document.getElementById("addMode-voice");
+      if (!voiceBox || document.getElementById("micSynBtn")) return;
+
+      const row = document.createElement("div");
+      row.className = "btn-row";
+      row.innerHTML = `
+        <button id="micSynBtn" type="button" class="btn-accent">🎙️ Synonyms (en-IN)</button>
+        <button id="micAntBtn" type="button" class="btn-accent">🎙️ Antonyms (en-IN)</button>
+      `;
+
+      const firstRow = voiceBox.querySelector(".btn-row");
+      if (firstRow && firstRow.nextSibling) {
+        voiceBox.insertBefore(row, firstRow.nextSibling);
+      } else {
+        voiceBox.prepend(row);
+      }
+
+      function listenForList(inputId, btnId, label) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const st = document.getElementById("micStatus");
+        const inputEl = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (!SR) {
+          if (st) st.innerText = "Chrome browser use karein.";
+          return;
+        }
+        const rec = new SR();
+        rec.lang = "en-IN";
+        rec.interimResults = false;
+        rec.onstart = () => {
+          btn.classList.add("btn-listening");
+          if (st) st.innerText = `Boliye ${label}... (comma se alag karne ke liye "comma" bolein)`;
+        };
+        rec.onresult = (e) => {
+          let txt = (e.results[0][0].transcript || "").trim();
+          txt = txt.replace(/\bcomma\b/gi, ",").replace(/\s*,\s*/g, ", ");
+          if (inputEl.value.trim()) {
+            inputEl.value = inputEl.value.trim().replace(/,\s*$/, "") + ", " + txt;
+          } else {
+            inputEl.value = txt;
+          }
+          if (st) st.innerText = `Captured ${label}: "${txt}"`;
+        };
+        rec.onerror = (e) => {
+          if (st) st.innerText = `Mic error: ${e.error}`;
+        };
+        rec.onend = () => {
+          btn.classList.remove("btn-listening");
+        };
+        rec.start();
+      }
+
+      document.getElementById("micSynBtn").onclick = () => listenForList("wordSyn", "micSynBtn", "Synonyms");
+      document.getElementById("micAntBtn").onclick = () => listenForList("wordAnt", "micAntBtn", "Antonyms");
+    }
+
+    document.addEventListener("DOMContentLoaded", setup);
+    setTimeout(setup, 400);
+  })();
+</script>
 
 </body>
 </html>
