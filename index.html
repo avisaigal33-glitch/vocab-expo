@@ -2171,7 +2171,104 @@ window.addEventListener("popstate", () => {
     };
   })();
 </script>
-  
+  <script>
+  (function setupLearnToSpeak() {
+    function addLearnToSpeakUI() {
+      const voiceCard = document.querySelector("#tab-voice .card");
+      const revWord = document.getElementById("revWord");
+      if (!voiceCard || !revWord || document.getElementById("learnSpeakBtn")) return;
+
+      // Chhota sa corner button "🗣️ Learn to Speak"
+      const btn = document.createElement("button");
+      btn.id = "learnSpeakBtn";
+      btn.type = "button";
+      btn.innerText = "🗣️ Learn to Speak";
+      btn.style.cssText = "align-self:flex-end; background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; padding:6px 10px; font-size:0.78rem; border-radius:999px; cursor:pointer;";
+
+      // Pronunciation guide box (hidden by default)
+      const box = document.createElement("div");
+      box.id = "learnSpeakBox";
+      box.style.cssText = "display:none; background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px; margin-top:6px; text-align:center;";
+      box.innerHTML = `
+        <div id="lsPhonetic" style="font-size:1.1rem; color:#fde68a; font-weight:700; margin-bottom:8px;">Loading...</div>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" id="lsSlowBtn" style="background:#0284c7; padding:8px 12px; font-size:0.82rem;">🐢 Slow (0.5x)</button>
+          <button type="button" id="lsNormalBtn" style="background:#3b82f6; padding:8px 12px; font-size:0.82rem;">🔊 Normal</button>
+          <button type="button" id="lsPracticeBtn" style="background:#8b5cf6; padding:8px 12px; font-size:0.82rem;">🎙️ Bolkar Check Karein</button>
+        </div>
+        <div id="lsResult" style="font-size:0.82rem; color:#34d399; margin-top:8px; min-height:18px;"></div>
+      `;
+
+      // Button aur Box ko revWord ke upar/neeche lagayein
+      voiceCard.insertBefore(btn, revWord);
+      revWord.after(box);
+
+      btn.onclick = async () => {
+        const w = (revWord.innerText || "").trim();
+        if (!w || w === "Press Start") {
+          alert("Pehle 'Next Word' dabakar koi word laayein!");
+          return;
+        }
+        const isOpen = box.style.display === "block";
+        if (isOpen) { box.style.display = "none"; return; }
+
+        box.style.display = "block";
+        document.getElementById("lsResult").innerText = "";
+        const phEl = document.getElementById("lsPhonetic");
+        phEl.innerText = "Pronunciation khoja ja raha hai...";
+
+        try {
+          const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`);
+          if (res.ok) {
+            const data = await res.json();
+            const phonetic = data?.[0]?.phonetic || data?.[0]?.phonetics?.find(p => p.text)?.text || "";
+            phEl.innerText = phonetic ? `Pronounce: ${phonetic}` : `Word: ${w} (Slow button dabakar sunein)`;
+          } else {
+            phEl.innerText = `Word: ${w}`;
+          }
+        } catch (e) {
+          phEl.innerText = `Word: ${w}`;
+        }
+      };
+
+      document.getElementById("lsSlowBtn").onclick = () => {
+        const w = (revWord.innerText || "").trim();
+        if (w && w !== "Press Start" && typeof speak === "function") speak(w, "en-IN", 0.45);
+      };
+
+      document.getElementById("lsNormalBtn").onclick = () => {
+        const w = (revWord.innerText || "").trim();
+        if (w && w !== "Press Start" && typeof speak === "function") speak(w, "en-IN", 0.9);
+      };
+
+      document.getElementById("lsPracticeBtn").onclick = () => {
+        const w = (revWord.innerText || "").trim().toLowerCase();
+        const resEl = document.getElementById("lsResult");
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { resEl.innerText = "Mic support ke liye Chrome browser use karein."; return; }
+        const rec = new SR();
+        rec.lang = "en-IN";
+        resEl.innerText = "🎙️ Boliye... (" + w + ")";
+        rec.onresult = (e) => {
+          const spoken = (e.results[0][0].transcript || "").trim().toLowerCase();
+          if (spoken === w || spoken.includes(w)) {
+            resEl.style.color = "#34d399";
+            resEl.innerText = `✅ Bilkul Sahi! Aapne bola: "${spoken}"`;
+          } else {
+            resEl.style.color = "#fbbf24";
+            resEl.innerText = `Aapne bola: "${spoken}" — ek baar aur slow sunke try karein!`;
+          }
+        };
+        rec.onerror = () => { resEl.innerText = "Mic error. Dobara try karein."; };
+        rec.start();
+      };
+    }
+
+    document.addEventListener("DOMContentLoaded", addLearnToSpeakUI);
+    setTimeout(addLearnToSpeakUI, 400);
+  })();
+</script>
+
 </body>
 </html>
 
