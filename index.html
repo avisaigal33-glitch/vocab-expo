@@ -1861,8 +1861,8 @@ window.addEventListener("popstate", () => {
       mcqDiv.style.overflowY = "";
     }
   }
-
-  function startSpellingMcq() {
+  
+    function startSpellingMcq() {
     const pool = typeof getPoolBySelect === "function" ? getPoolBySelect("quizSetSelect") : (words || []);
     const valid = pool.filter(w => w && w.word && w.word.trim().length >= 3);
     if (!valid.length) {
@@ -1871,13 +1871,23 @@ window.addEventListener("popstate", () => {
       document.getElementById("quizStatus").innerText = "";
       return;
     }
-    const shuffled = [...valid].sort(() => Math.random() - 0.5);
-    spqQuestions = shuffled.slice(0, 5);
+
+    const totalNeeded = Math.min(10, valid.length);
+    const shuffledWords = [...valid].sort(() => Math.random() - 0.5).slice(0, totalNeeded);
+
+    // 0 se 5 tak koi bhi random count (maximum 5 spelling questions)
+    const maxSpelling = Math.min(5, totalNeeded);
+    const spellingCount = Math.floor(Math.random() * (maxSpelling + 1));
+
+    spqQuestions = shuffledWords.map((item, idx) => ({
+      item,
+      type: idx < spellingCount ? "spelling" : "meaning"
+    })).sort(() => Math.random() - 0.5);
+
     spqIndex = 0;
     spqScore = 0;
     renderSpellingMcq();
   }
-
   function renderSpellingMcq() {
     const wordEl = document.getElementById("quizWord");
     const optEl = document.getElementById("quizOptions");
