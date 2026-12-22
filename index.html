@@ -1972,6 +1972,55 @@ window.addEventListener("popstate", () => {
     }
   });
 </script>
+<script>
+  function openScrambleFullscreen() {
+    const scrDiv = document.getElementById("game-scramble");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "none";
+    if (scrDiv) {
+      scrDiv.style.position = "fixed";
+      scrDiv.style.inset = "0";
+      scrDiv.style.zIndex = "9998";
+      scrDiv.style.margin = "0";
+      scrDiv.style.borderRadius = "0";
+      scrDiv.style.padding = "18px 16px";
+      scrDiv.style.background = "#0b1120";
+      scrDiv.style.overflowY = "auto";
+    }
+    history.pushState({ scrambleFullscreen: true }, "");
+    if (typeof loadScramble === "function") loadScramble();
+  }
+
+  function closeScrambleFullscreen() {
+    const scrDiv = document.getElementById("game-scramble");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "";
+    if (scrDiv) {
+      scrDiv.style.position = "";
+      scrDiv.style.inset = "";
+      scrDiv.style.zIndex = "";
+      scrDiv.style.margin = "";
+      scrDiv.style.borderRadius = "";
+      scrDiv.style.padding = "";
+      scrDiv.style.background = "";
+      scrDiv.style.overflowY = "";
+    }
+  }
+
+  const origSelectGameScr = window.selectGame;
+  window.selectGame = function(k) {
+    if (typeof origSelectGameScr === "function") origSelectGameScr(k);
+    if (k === "scramble") openScrambleFullscreen();
+  };
+
+  window.addEventListener("popstate", () => {
+    const scrDiv = document.getElementById("game-scramble");
+    if (scrDiv && scrDiv.style.position === "fixed") {
+      closeScrambleFullscreen();
+      if (typeof origBackToGamesHubFS === "function") origBackToGamesHubFS();
+    }
+  });
+</script>
 
 </body>
 </html>
