@@ -110,23 +110,19 @@
   background: #0b1120;
   margin: 0;
   border-radius: 0;
-  padding: 16px;
+  padding: 12px 14px 16px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 8px;
   box-sizing: border-box;
   height: 100dvh;
   overflow: hidden;
 }
 
-#game-brick.brick-fullscreen .brick-board,
-#game-brick.brick-fullscreen #brickBoard {
-  flex: 1;
-  min-height: 55vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  margin: 12px 0;
+#game-brick.brick-fullscreen #brickArena {
+  flex: 1 !important;
+  height: auto !important;
+  min-height: 0;
 }
 
   </style>
