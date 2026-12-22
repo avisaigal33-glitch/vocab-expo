@@ -1619,6 +1619,46 @@ window.addEventListener("popstate", () => {
 
   window.addEventListener("DOMContentLoaded", updatePremiumUI);
 </script>
+<!-- Dummy Banner Ad Strip (Only visible for Free Users) -->
+<div id="testBannerAd" style="
+  position: fixed;
+  bottom: 64px; /* bottom-nav ke theek upar */
+  left: 0;
+  right: 0;
+  z-index: 998;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+  color: #94a3b8;
+  text-align: center;
+  padding: 6px 10px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+">
+  <span style="background:#f59e0b; color:#000; font-weight:bold; font-size:10px; padding:2px 5px; border-radius:4px;">AD</span>
+  <span>Test Banner Ad Space — Upgrade to Premium to remove</span>
+</div>
+
+<script>
+  function updateAdVisibility() {
+    const adBar = document.getElementById("testBannerAd");
+    if (!adBar) return;
+    const isPro = localStorage.getItem("vocabexpo_pro") === "true";
+    adBar.style.display = isPro ? "none" : "flex";
+  }
+
+  // Page load hone par ad check karein
+  window.addEventListener("DOMContentLoaded", updateAdVisibility);
+
+  // Jab user Premium unlock kare, tabhi turant ad gayab karne ke liye
+  const oldUpdatePremiumUI = window.updatePremiumUI;
+  window.updatePremiumUI = function() {
+    if (typeof oldUpdatePremiumUI === "function") oldUpdatePremiumUI();
+    updateAdVisibility();
+  };
+</script>
 
 </body>
 </html>
