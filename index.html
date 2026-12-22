@@ -892,7 +892,7 @@ function prepareBrickGame() {
   if (st) st.innerText = "Tap Start to begin 5-Lane Brick Game!";
   document.getElementById("brickScore").innerText = `Score: ${brickScore} | ❤️ ${brickLives}`;
 }
-
+let brickStartTime = Date.now();
 function startBrickGame() {
   if (brickTimer) clearInterval(brickTimer);
   if (matchTimerId) clearInterval(matchTimerId);
