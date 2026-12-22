@@ -198,7 +198,6 @@
         <h2>⏱️ True / False Blitz</h2><div class="big-word" id="blitzWord" style="padding-bottom:4px;">Word</div><div style="text-align:center;font-size:1.2rem;color:#fde68a;font-weight:700;" id="blitzMeaning">= Meaning?</div><div class="btn-row" style="margin-top:8px;"><button class="btn-success" onclick="answerBlitz(true)">✅ Sahi</button><button class="btn-danger" onclick="answerBlitz(false)">❌ Galat</button></div><div class="status" id="blitzStatus" style="text-align:center;"></div><button onclick="loadBlitz()">🔄 Next Card</button>
       </div>
       <div class="card game-area" id="game-brick">
-        <button onclick="backToGamesHub()" style="margin-bottom:8px; padding:6px 12px; font-size:0.8rem; width:auto; background:#334155;">⬅️ Back to Games</button>
     <h2><span>🧱 Brick Game (5-Lane)</span><span id="brickScore" style="color:#fbbf24;font-size:0.9rem;">Score: 0 | ❤️ 3</span></h2>
   <div id="brickArena" style="position:relative; height:290px; background:var(--card-inner); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
     <div id="brickFalling" style="position:absolute; top:8px; width:19%; margin-left:0.5%; background:#1e293b; border:2px solid #38bdf8; color:#fff; padding:6px 2px; border-radius:8px; font-weight:700; font-size:0.72rem; text-align:center; word-break:break-word; z-index:2; display:none;">Meaning</div>
@@ -1679,6 +1678,7 @@ window.addEventListener("popstate", () => {
     if (brickDiv) brickDiv.classList.add("brick-fullscreen");
     const gamesHubCard = document.querySelector("#tab-game > .card");
     if (gamesHubCard) gamesHubCard.style.display = "none";
+        history.pushState({ brickFullscreen: true }, "");
   }
 
   function closeBrickFullscreen() {
@@ -1745,6 +1745,15 @@ window.addEventListener("popstate", () => {
     closeBrickFullscreen();
     if (typeof origBackToGamesHubFS === "function") origBackToGamesHubFS();
   };
+    // Phone ke system Back button / swipe gesture se game band karne ke liye
+  window.addEventListener("popstate", () => {
+    const brickDiv = document.getElementById("game-brick");
+    if (brickDiv && brickDiv.classList.contains("brick-fullscreen")) {
+      closeBrickFullscreen();
+      if (typeof origBackToGamesHubFS === "function") origBackToGamesHubFS();
+    }
+  });
+
 </script>
 
 </body>
