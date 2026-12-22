@@ -1767,6 +1767,201 @@ window.addEventListener("popstate", () => {
   });
 
 </script>
+<script>
+  let spqQuestions = [];
+  let spqIndex = 0;
+  let spqScore = 0;
+  let spqAnswered = false;
+
+  // किसी भी शब्द की 3 मिलती-जुलती गलत स्पेलिंग अपने-आप बनाने का फ़ंक्शन
+  function makeWrongSpellings(word) {
+    const clean = word.trim();
+    const wrongs = new Set();
+    const lower = clean.toLowerCase();
+
+    const tries = [
+      () => {
+        // दो अक्षर आपस में बदलना (swap)
+        if (lower.length < 3) return lower + "e";
+        const i = Math.floor(Math.random() * (lower.length - 1));
+        return lower.slice(0, i) + lower[i + 1] + lower[i] + lower.slice(i + 2);
+      },
+      () => {
+        // vowel बदलना
+        const vowels = ["a", "e", "i", "o", "u"];
+        const idxs = [];
+        for (let i = 0; i < lower.length; i++) if (vowels.includes(lower[i])) idxs.push(i);
+        if (!idxs.length) return lower + "a";
+        const pick = idxs[Math.floor(Math.random() * idxs.length)];
+        const alt = vowels.filter(v => v !== lower[pick]);
+        const newV = alt[Math.floor(Math.random() * alt.length)];
+        return lower.slice(0, pick) + newV + lower.slice(pick + 1);
+      },
+      () => {
+        // एक अक्षर डबल करना
+        const i = Math.min(lower.length - 1, Math.max(1, Math.floor(lower.length / 2)));
+        return lower.slice(0, i) + lower[i] + lower.slice(i);
+      },
+      () => {
+        // एक अक्षर हटाना
+        if (lower.length < 4) return lower + "s";
+        const i = 1 + Math.floor(Math.random() * (lower.length - 2));
+        return lower.slice(0, i) + lower.slice(i + 1);
+      },
+      () => lower + "e",
+      () => lower + "s"
+    ];
+
+    let guard = 0;
+    while (wrongs.size < 3 && guard < 40) {
+      guard++;
+      const fn = tries[Math.floor(Math.random() * tries.length)];
+      let cand = fn();
+      if (cand && cand !== lower) {
+        // पहले अक्षर का case match करें
+        if (clean[0] === clean[0].toUpperCase()) {
+          cand = cand[0].toUpperCase() + cand.slice(1);
+        }
+        wrongs.add(cand);
+      }
+    }
+    return [...wrongs].slice(0, 3);
+  }
+
+  function openMcqSpellingFullscreen() {
+    const mcqDiv = document.getElementById("game-mcq");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "none";
+    if (mcqDiv) {
+      mcqDiv.style.position = "fixed";
+      mcqDiv.style.inset = "0";
+      mcqDiv.style.zIndex = "9998";
+      mcqDiv.style.margin = "0";
+      mcqDiv.style.borderRadius = "0";
+      mcqDiv.style.padding = "18px 16px";
+      mcqDiv.style.background = "#0b1120";
+      mcqDiv.style.overflowY = "auto";
+    }
+    history.pushState({ mcqFullscreen: true }, "");
+    startSpellingMcq();
+  }
+
+  function closeMcqSpellingFullscreen() {
+    const mcqDiv = document.getElementById("game-mcq");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "";
+    if (mcqDiv) {
+      mcqDiv.style.position = "";
+      mcqDiv.style.inset = "";
+      mcqDiv.style.zIndex = "";
+      mcqDiv.style.margin = "";
+      mcqDiv.style.borderRadius = "";
+      mcqDiv.style.padding = "";
+      mcqDiv.style.background = "";
+      mcqDiv.style.overflowY = "";
+    }
+  }
+
+  function startSpellingMcq() {
+    const pool = typeof getPoolBySelect === "function" ? getPoolBySelect("quizSetSelect") : (words || []);
+    const valid = pool.filter(w => w && w.word && w.word.trim().length >= 3);
+    if (!valid.length) {
+      document.getElementById("quizWord").innerText = "Add words first!";
+      document.getElementById("quizOptions").innerHTML = "";
+      document.getElementById("quizStatus").innerText = "";
+      return;
+    }
+    const shuffled = [...valid].sort(() => Math.random() - 0.5);
+    spqQuestions = shuffled.slice(0, 5);
+    spqIndex = 0;
+    spqScore = 0;
+    renderSpellingMcq();
+  }
+
+  function renderSpellingMcq() {
+    const wordEl = document.getElementById("quizWord");
+    const optEl = document.getElementById("quizOptions");
+    const statusEl = document.getElementById("quizStatus");
+    const nextBtn = document.querySelector("#game-mcq > button");
+
+    if (spqIndex >= spqQuestions.length) {
+      wordEl.innerHTML = `🎉 Score: ${spqScore} / ${spqQuestions.length}`;
+      optEl.innerHTML = "";
+      statusEl.innerText = "5-Question Spelling Quiz Complete!";
+      if (nextBtn) {
+        nextBtn.innerText = "🔄 Play Again";
+        nextBtn.onclick = startSpellingMcq;
+      }
+      return;
+    }
+
+    spqAnswered = false;
+    const item = spqQuestions[spqIndex];
+    const correct = item.word.trim();
+    const wrongs = makeWrongSpellings(correct);
+    const options = [correct, ...wrongs].sort(() => Math.random() - 0.5);
+
+    wordEl.innerHTML = `<div style="font-size:0.85rem;color:#94a3b8;margin-bottom:6px;">Question ${spqIndex + 1} / ${spqQuestions.length} • Find the Correct Spelling</div><div style="font-size:1.15rem;color:#fde68a;">Meaning: ${item.meaning || "-"}</div>`;
+    statusEl.innerText = "";
+    optEl.innerHTML = "";
+
+    options.forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "quiz-opt";
+      b.innerText = opt;
+      b.style.fontSize = "1.05rem";
+      b.style.padding = "14px";
+      b.onclick = () => {
+        if (spqAnswered) return;
+        spqAnswered = true;
+        const allBtns = optEl.querySelectorAll("button");
+        allBtns.forEach(btn => {
+          btn.disabled = true;
+          if (btn.innerText.trim() === correct) {
+            btn.style.borderColor = "#10b981";
+            btn.style.background = "rgba(16,185,129,0.22)";
+          }
+        });
+        if (opt === correct) {
+          spqScore++;
+          xp += 10;
+          streak += 1;
+          statusEl.innerText = "✅ Sahi Spelling! (+10 XP)";
+        } else {
+          streak = 0;
+          b.style.borderColor = "#ef4444";
+          b.style.background = "rgba(239,68,68,0.22)";
+          statusEl.innerText = `❌ Galat! Sahi: ${correct}`;
+        }
+        if (typeof saveState === "function") saveState();
+      };
+      optEl.appendChild(b);
+    });
+
+    if (nextBtn) {
+      nextBtn.innerText = spqIndex === spqQuestions.length - 1 ? "📊 See Result" : "Next Question →";
+      nextBtn.onclick = () => {
+        spqIndex++;
+        renderSpellingMcq();
+      };
+    }
+  }
+
+  // selectGame और फोन के Back button से अपने-आप जोड़ें
+  const origSelectGameSpq = window.selectGame;
+  window.selectGame = function(k) {
+    if (typeof origSelectGameSpq === "function") origSelectGameSpq(k);
+    if (k === "mcq") openMcqSpellingFullscreen();
+  };
+
+  window.addEventListener("popstate", () => {
+    const mcqDiv = document.getElementById("game-mcq");
+    if (mcqDiv && mcqDiv.style.position === "fixed") {
+      closeMcqSpellingFullscreen();
+      if (typeof origBackToGamesHubFS === "function") origBackToGamesHubFS();
+    }
+  });
+</script>
 
 </body>
 </html>
