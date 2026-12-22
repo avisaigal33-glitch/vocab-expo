@@ -2021,6 +2021,104 @@ window.addEventListener("popstate", () => {
     }
   });
 </script>
+<script>
+  function openBlitzFullscreen() {
+    const blitzDiv = document.getElementById("game-blitz");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "none";
+    if (blitzDiv) {
+      blitzDiv.style.position = "fixed";
+      blitzDiv.style.inset = "0";
+      blitzDiv.style.zIndex = "9998";
+      blitzDiv.style.margin = "0";
+      blitzDiv.style.borderRadius = "0";
+      blitzDiv.style.padding = "18px 16px";
+      blitzDiv.style.background = "#0b1120";
+      blitzDiv.style.overflowY = "auto";
+    }
+    history.pushState({ blitzFullscreen: true }, "");
+    if (typeof loadBlitz === "function") loadBlitz();
+  }
+
+  function closeBlitzFullscreen() {
+    const blitzDiv = document.getElementById("game-blitz");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "";
+    if (blitzDiv) {
+      blitzDiv.style.position = "";
+      blitzDiv.style.inset = "";
+      blitzDiv.style.zIndex = "";
+      blitzDiv.style.margin = "";
+      blitzDiv.style.borderRadius = "";
+      blitzDiv.style.padding = "";
+      blitzDiv.style.background = "";
+      blitzDiv.style.overflowY = "";
+    }
+  }
+
+  const origSelectGameBlitz = window.selectGame;
+  window.selectGame = function(k) {
+    if (typeof origSelectGameBlitz === "function") origSelectGameBlitz(k);
+    if (k === "blitz") openBlitzFullscreen();
+  };
+
+  window.addEventListener("popstate", () => {
+    const blitzDiv = document.getElementById("game-blitz");
+    if (blitzDiv && blitzDiv.style.position === "fixed") {
+      closeBlitzFullscreen();
+      if (typeof origBackToGamesHubFS === "function") origBackToGamesHubFS();
+    }
+  });
+</script>
+<script>
+  function openMatchFullscreen() {
+    const matchDiv = document.getElementById("game-match");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "none";
+    if (matchDiv) {
+      matchDiv.style.position = "fixed";
+      matchDiv.style.inset = "0";
+      matchDiv.style.zIndex = "9998";
+      matchDiv.style.margin = "0";
+      matchDiv.style.borderRadius = "0";
+      matchDiv.style.padding = "18px 16px";
+      matchDiv.style.background = "#0b1120";
+      matchDiv.style.overflowY = "auto";
+    }
+    history.pushState({ matchFullscreen: true }, "");
+    if (typeof loadMatch === "function") loadMatch();
+  }
+
+  function closeMatchFullscreen() {
+    const matchDiv = document.getElementById("game-match");
+    const gamesHubCard = document.querySelector("#tab-game > .card");
+    if (gamesHubCard) gamesHubCard.style.display = "";
+    if (matchDiv) {
+      matchDiv.style.position = "";
+      matchDiv.style.inset = "";
+      matchDiv.style.zIndex = "";
+      matchDiv.style.margin = "";
+      matchDiv.style.borderRadius = "";
+      matchDiv.style.padding = "";
+      matchDiv.style.background = "";
+      matchDiv.style.overflowY = "";
+    }
+  }
+
+  const origSelectGameMatch = window.selectGame;
+  window.selectGame = function(k) {
+    if (typeof origSelectGameMatch === "function") origSelectGameMatch(k);
+    if (k === "match") openMatchFullscreen();
+  };
+
+  window.addEventListener("popstate", () => {
+    const matchDiv = document.getElementById("game-match");
+    if (matchDiv && matchDiv.style.position === "fixed") {
+      closeMatchFullscreen();
+      if (typeof origBackToGamesHubFS === "function") origBackToGamesHubFS();
+    }
+  });
+</script>
 
 </body>
 </html>
