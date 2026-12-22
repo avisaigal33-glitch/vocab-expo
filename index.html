@@ -1940,25 +1940,48 @@ window.addEventListener("popstate", () => {
     }
   }
   
-  function startSpellingMcq() {
+let spqUserAnswers = []; // har question ka user selection store karega
+
+function startSpellingMcq() {
   const pool = typeof getPoolBySelect === "function" ? getPoolBySelect("quizSetSelect") : (words || []);
   const valid = pool.filter(w => w && w.word && w.word.trim().length >= 3);
+  const wordEl = document.getElementById("quizWord");
+  const optEl = document.getElementById("quizOptions");
+  const statusEl = document.getElementById("quizStatus");
+
   if (!valid.length) {
-    document.getElementById("quizWord").innerText = "Add words first!";
-    document.getElementById("quizOptions").innerHTML = "";
-    document.getElementById("quizStatus").innerText = "";
+    wordEl.innerText = "Add words first!";
+    optEl.innerHTML = "";
+    statusEl.innerText = "";
     return;
   }
 
   const totalNeeded = Math.min(10, valid.length);
   const shuffledWords = [...valid].sort(() => Math.random() - 0.5).slice(0, totalNeeded);
-  const spellingCount = Math.min(5, Math.floor(totalNeeded / 2)); // 10 mein se exact 5 spelling
+  const spellingCount = Math.min(5, Math.floor(totalNeeded / 2));
 
-  spqQuestions = shuffledWords.map((item, idx) => ({
-    item,
-    type: idx < spellingCount ? "spelling" : "meaning"
-  })).sort(() => Math.random() - 0.5);
+  spqQuestions = shuffledWords.map((item, idx) => {
+    const isSpelling = idx < spellingCount;
+    let correct = "";
+    let options = [];
 
+    if (isSpelling) {
+      correct = item.word.trim();
+      const wrongs = typeof makeWrongSpellings === "function" ? makeWrongSpellings(correct) : [];
+      options = [correct, ...wrongs].sort(() => Math.random() - 0.5);
+    } else {
+      correct = (item.meaning || "").trim();
+      const otherMeanings = (words || [])
+        .map(w => (w.meaning || "").trim())
+        .filter(m => m && m !== correct);
+      const uniqueWrongs = [...new Set(otherMeanings)].sort(() => Math.random() - 0.5).slice(0, 3);
+      options = [correct, ...uniqueWrongs].sort(() => Math.random() - 0.5);
+    }
+
+    return { item, type: isSpelling ? "spelling" : "meaning", correct, options };
+  }).sort(() => Math.random() - 0.5);
+
+  spqUserAnswers = new Array(spqQuestions.length).fill(null);
   spqIndex = 0;
   spqScore = 0;
   renderSpellingMcq();
@@ -1970,10 +1993,102 @@ function renderSpellingMcq() {
   const statusEl = document.getElementById("quizStatus");
   const nextBtn = document.querySelector("#game-mcq > button");
 
+  // --- RESULT SCREEN (10 questions ke baad) ---
   if (spqIndex >= spqQuestions.length) {
-    wordEl.innerHTML = `🎉 Score: ${spqScore} / ${spqQuestions.length}`;
+    let rightCount = 0;
+    let wrongCount = 0;
+    let skippedCount = 0;
+
+    spqQuestions.forEach((q, i) => {
+      const ans = spqUserAnswers[i];
+      if (!ans) skippedCount++;
+      else if (ans.trim() === q.correct.trim()) rightCount++;
+      else wrongCount++;
+    });
+
+    const totalMarks = (rightCount * 2) - (wrongCount * 0.5);
+    const maxMarks = spqQuestions.length * 2;
+
+    if (rightCount > 0) {
+      xp += rightCount * 10;
+      if (typeof saveState === "function") saveState();
+    }
+
+    wordEl.style.textAlign = "center";
+    wordEl.innerHTML = `
+      <div style="font-size:1.4rem;font-weight:700;color:#60a5fa;margin-bottom:6px;">
+        Score: ${totalMarks} / ${maxMarks}
+      </div>
+      <div style="font-size:0.95rem;color:#cbd5e1;">
+        ✅ Sahi: <b style="color:#10b981;">${rightCount}</b> (+${rightCount * 2}) &nbsp;|&nbsp;
+        ❌ Galat: <b style="color:#ef4444;">${wrongCount}</b> (-${wrongCount * 0.5}) &nbsp;|&nbsp;
+        ⏭️ Skip: <b>${skippedCount}</b>
+      </div>
+    `;
+
+    statusEl.innerText = "";
     optEl.innerHTML = "";
-    statusEl.innerText = `${spqQuestions.length}-Question Quiz Complete!`;
+
+    // Recheck Answers Button
+    const reviewBtn = document.createElement("button");
+    reviewBtn.className = "quiz-opt";
+    reviewBtn.innerText = "📋 Check Answers (Recheck)";
+    reviewBtn.style.textAlign = "center";
+    reviewBtn.style.fontWeight = "600";
+    reviewBtn.style.borderColor = "#3b82f6";
+    reviewBtn.style.background = "rgba(59,130,246,0.18)";
+
+    const reviewBox = document.createElement("div");
+    reviewBox.style.display = "none";
+    reviewBox.style.marginTop = "12px";
+    reviewBox.style.textAlign = "left";
+
+    reviewBtn.onclick = () => {
+      if (reviewBox.style.display === "none") {
+        reviewBox.style.display = "block";
+        reviewBtn.innerText = "🔽 Hide Answers";
+      } else {
+        reviewBox.style.display = "none";
+        reviewBtn.innerText = "📋 Check Answers (Recheck)";
+      }
+    };
+
+    spqQuestions.forEach((q, i) => {
+      const userAns = spqUserAnswers[i];
+      const isRight = userAns && userAns.trim() === q.correct.trim();
+      const isSkip = !userAns;
+
+      const card = document.createElement("div");
+      card.style.padding = "12px";
+      card.style.marginBottom = "10px";
+      card.style.borderRadius = "10px";
+      card.style.background = "rgba(30,41,59,0.85)";
+      card.style.borderLeft = isSkip
+        ? "4px solid #64748b"
+        : isRight
+          ? "4px solid #10b981"
+          : "4px solid #ef4444";
+
+      const qTitle = q.type === "spelling"
+        ? `Find the correct spelling for "${q.item.meaning || "-"}"`
+        : `Choose the correct meaning of "${q.item.word.trim()}"`;
+
+      card.innerHTML = `
+        <div style="font-size:0.95rem;font-weight:600;color:#f1f5f9;margin-bottom:4px;">
+          Q${i + 1}. ${qTitle}
+        </div>
+        <div style="font-size:0.88rem;color:${isSkip ? "#94a3b8" : isRight ? "#10b981" : "#ef4444"};">
+          Aapka jawab: <b>${isSkip ? "Skipped" : userAns}</b>
+          ${isRight ? "(+2)" : isSkip ? "(0)" : "(-0.5)"}
+        </div>
+        ${!isRight ? `<div style="font-size:0.88rem;color:#10b981;margin-top:2px;">Sahi jawab: <b>${q.correct}</b></div>` : ""}
+      `;
+      reviewBox.appendChild(card);
+    });
+
+    optEl.appendChild(reviewBtn);
+    optEl.appendChild(reviewBox);
+
     if (nextBtn) {
       nextBtn.innerText = "🔄 Play Again";
       nextBtn.onclick = startSpellingMcq;
@@ -1981,75 +2096,75 @@ function renderSpellingMcq() {
     return;
   }
 
-  spqAnswered = false;
+  // --- QUESTION SCREEN (Left-aligned, +2 / -0.5) ---
   const qObj = spqQuestions[spqIndex];
   const qNum = spqIndex + 1;
-  const item = qObj.item;
   const isSpelling = qObj.type === "spelling";
 
-  let correct = "";
-  let options = [];
+  wordEl.style.textAlign = "left";
+  wordEl.style.padding = "4px 2px 10px 2px";
 
   if (isSpelling) {
-    correct = item.word.trim();
-    const wrongs = makeWrongSpellings(correct);
-    options = [correct, ...wrongs].sort(() => Math.random() - 0.5);
-    wordEl.innerHTML = `<div style="font-size:0.85rem;color:#94a3b8;margin-bottom:6px;">Q${qNum} / ${spqQuestions.length} • Find the Correct Spelling</div><div style="font-size:1.15rem;color:#fde68a;">Meaning: ${item.meaning || "-"}</div>`;
+    wordEl.innerHTML = `
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:6px;display:flex;justify-content:space-between;">
+        <span>Question ${qNum} of ${spqQuestions.length}</span>
+        <span>+2 / -0.5</span>
+      </div>
+      <div style="font-size:1.28rem;font-weight:700;color:#f8fafc;line-height:1.4;">
+        Q${qNum}. Find the correct spelling for: <span style="color:#fde68a;">"${qObj.item.meaning || "-"}"</span>
+      </div>
+    `;
   } else {
-    correct = (item.meaning || "").trim();
-    const otherMeanings = (words || [])
-      .map(w => (w.meaning || "").trim())
-      .filter(m => m && m !== correct);
-    const uniqueWrongs = [...new Set(otherMeanings)].sort(() => Math.random() - 0.5).slice(0, 3);
-    options = [correct, ...uniqueWrongs].sort(() => Math.random() - 0.5);
-    wordEl.innerHTML = `<div style="font-size:0.85rem;color:#94a3b8;margin-bottom:6px;">Q${qNum} / ${spqQuestions.length} • Choose the Correct Meaning</div><div style="font-size:1.45rem;color:#60a5fa;">${item.word.trim()}</div>`;
+    wordEl.innerHTML = `
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:6px;display:flex;justify-content:space-between;">
+        <span>Question ${qNum} of ${spqQuestions.length}</span>
+        <span>+2 / -0.5</span>
+      </div>
+      <div style="font-size:1.28rem;font-weight:700;color:#f8fafc;line-height:1.4;">
+        Q${qNum}. What is the correct meaning of <span style="color:#60a5fa;">"${qObj.item.word.trim()}"</span>?
+      </div>
+    `;
   }
 
-  statusEl.innerText = "";
+  statusEl.innerText = spqUserAnswers[spqIndex] ? "Option selected — Next dabakar aage badhein" : "Ek option chunein ya Skip karke aage badhein";
   optEl.innerHTML = "";
 
-  options.forEach(opt => {
+  qObj.options.forEach(opt => {
     const b = document.createElement("button");
     b.className = "quiz-opt";
     b.innerText = opt;
-    b.style.fontSize = "1.05rem";
-    b.style.padding = "14px";
+    b.style.textAlign = "left";
+    b.style.fontSize = "1.02rem";
+    b.style.padding = "13px 14px";
+
+    const isSelected = spqUserAnswers[spqIndex] === opt;
+    if (isSelected) {
+      b.style.borderColor = "#3b82f6";
+      b.style.background = "rgba(59,130,246,0.28)";
+    }
+
     b.onclick = () => {
-      if (spqAnswered) return;
-      spqAnswered = true;
+      spqUserAnswers[spqIndex] = opt;
       const allBtns = optEl.querySelectorAll("button");
       allBtns.forEach(btn => {
-        btn.disabled = true;
-        if (btn.innerText.trim() === correct) {
-          btn.style.borderColor = "#10b981";
-          btn.style.background = "rgba(16,185,129,0.22)";
-        }
+        btn.style.borderColor = "";
+        btn.style.background = "";
       });
-      if (opt.trim() === correct) {
-        spqScore++;
-        xp += 10;
-        streak += 1;
-        statusEl.innerText = isSpelling ? "✅ Sahi Spelling! (+10 XP)" : "✅ Sahi Meaning! (+10 XP)";
-      } else {
-        streak = 0;
-        b.style.borderColor = "#ef4444";
-        b.style.background = "rgba(239,68,68,0.22)";
-        statusEl.innerText = `❌ Galat! Sahi: ${correct}`;
-      }
-      if (typeof saveState === "function") saveState();
+      b.style.borderColor = "#3b82f6";
+      b.style.background = "rgba(59,130,246,0.28)";
+      statusEl.innerText = "Option selected — Next dabakar aage badhein";
     };
     optEl.appendChild(b);
   });
 
   if (nextBtn) {
-    nextBtn.innerText = spqIndex === spqQuestions.length - 1 ? "📊 See Result" : "Next Question →";
+    nextBtn.innerText = spqIndex === spqQuestions.length - 1 ? "📊 Submit & See Result" : "Next Question →";
     nextBtn.onclick = () => {
       spqIndex++;
       renderSpellingMcq();
     };
   }
 }
-
 
   // selectGame और फोन के Back button से अपने-आप जोड़ें
   const origSelectGameSpq = window.selectGame;
