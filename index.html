@@ -121,11 +121,13 @@
           <div class="word-item" style="flex-direction:column;align-items:flex-start;gap:2px;"><span>Total Sets</span><strong id="profileSetCount">0</strong></div>
         </div>
       </div>
-      <div class="plan-card">
-        <h3>VocabExpo⁺ Pro</h3>
-        <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;">7-day free trial ke baad <strong>₹99 / 3 Months</strong>.</p>
-        <button class="btn-accent" onclick="alert('7-day free trial demo screen ready hai!')">Start 7-Day Free Trial</button>
-      </div><div class="card" onclick="openDictionary()" style="cursor:pointer; display:flex; flex-direction:row; justify-content:space-between; align-items:center;">
+      <div class="card" id="premiumCard" onclick="openPremiumPage()" style="cursor:pointer; display:flex; flex-direction:row; justify-content:space-between; align-items:center; border:1px solid #f59e0b; background:linear-gradient(135deg, #1e293b, #2e1065);">
+  <div>
+    <h3 id="premiumCardTitle" style="margin:0; color:#fde68a;">⭐ Premium</h3>
+    <p id="premiumCardSub" style="margin:4px 0 0; font-size:0.85rem; color:#cbd5e1;">Upgrade for ad-free learning & exam packs</p>
+  </div>
+  <span style="font-size:1.2rem; color:#fde68a;">→</span>
+</div><div class="card" onclick="openDictionary()" style="cursor:pointer; display:flex; flex-direction:row; justify-content:space-between; align-items:center;">
   <div>
     <h3 style="margin:0;">📖 My Dictionary</h3>
     <p style="margin:4px 0 0; font-size:0.85rem; color:var(--muted);">
@@ -1535,6 +1537,88 @@ window.addEventListener("popstate", () => {
     <button class="bk-ctrl-btn bk-down" onclick="dropBucketWordFast()">⬇</button>
   </div>
 </div>
+<!-- Premium Full-Screen Page -->
+<div id="premiumModal" style="display:none; position:fixed; inset:0; z-index:9999; background:#0b1120; color:#f8fafc; overflow-y:auto; padding:16px; flex-direction:column; gap:16px;">
+  <!-- Top Bar -->
+  <div style="display:flex; align-items:center; gap:12px; border-bottom:1px solid #1e293b; padding-bottom:12px;">
+    <button type="button" onclick="closePremiumPage()" style="background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:10px; padding:8px 14px; font-size:0.9rem; cursor:pointer;">← Back</button>
+    <h2 style="margin:0; font-size:1.2rem; color:#fde68a;">⭐ Premium</h2>
+  </div>
+
+  <!-- Plan Details -->
+  <div style="background:linear-gradient(135deg, #1e293b, #2e1065); border:1px solid #7c3aed; border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:10px;">
+    <h3 style="margin:0; font-size:1.25rem; color:#fde68a;">VocabExpo+ Premium</h3>
+    <p style="margin:0; font-size:0.9rem; color:#cbd5e1; line-height:1.5;">
+      One-time unlock for just <strong>₹49</strong>. Get the best study experience:
+    </p>
+    <ul style="margin:6px 0 0; padding-left:20px; font-size:0.9rem; color:#e2e8f0; line-height:1.8;">
+      <li>100% Ad-Free Experience</li>
+      <li>Special SSC / BPSC Exam Word Packs</li>
+      <li>Priority Access to Future Updates</li>
+    </ul>
+  </div>
+
+  <!-- Unlock Box -->
+  <div id="premiumUnlockBox" style="background:#1e293b; border:1px solid #334155; border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:12px;">
+    <h3 style="margin:0; font-size:1rem;">Enter Unlock Code</h3>
+    <p style="margin:0; font-size:0.84rem; color:#94a3b8;">
+      Test code for preview: <strong style="color:#fde68a;">PRO49</strong>
+    </p>
+    <input id="premiumCodeInput" type="text" placeholder="Enter your code here..." style="width:100%; box-sizing:border-box; padding:12px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:0.95rem;" />
+    <button type="button" onclick="activatePremium()" style="background:#22c55e; color:#fff; border:none; border-radius:10px; padding:12px; font-weight:700; font-size:0.95rem; cursor:pointer;">Activate Premium</button>
+  </div>
+
+  <!-- Active Status Box -->
+  <div id="premiumActiveBox" style="display:none; background:#064e3b; border:1px solid #10b981; border-radius:16px; padding:20px; text-align:center;">
+    <h3 style="margin:0 0 6px; color:#6ee7b7;">✅ Premium Active</h3>
+    <p style="margin:0; font-size:0.9rem; color:#d1fae5;">Thank you! You now have full access to VocabExpo+ Premium features.</p>
+  </div>
+</div>
+
+<script>
+  const VALID_PREMIUM_CODE = "PRO49";
+
+  function isPremiumUser() {
+    return localStorage.getItem("vocabexpo_pro") === "true";
+  }
+
+  function updatePremiumUI() {
+    const active = isPremiumUser();
+    const title = document.getElementById("premiumCardTitle");
+    const sub = document.getElementById("premiumCardSub");
+    const unlockBox = document.getElementById("premiumUnlockBox");
+    const activeBox = document.getElementById("premiumActiveBox");
+
+    if (active) {
+      if (title) title.textContent = "✅ Premium Active";
+      if (sub) sub.textContent = "All premium features unlocked";
+      if (unlockBox) unlockBox.style.display = "none";
+      if (activeBox) activeBox.style.display = "block";
+    }
+  }
+
+  function openPremiumPage() {
+    updatePremiumUI();
+    document.getElementById("premiumModal").style.display = "flex";
+  }
+
+  function closePremiumPage() {
+    document.getElementById("premiumModal").style.display = "none";
+  }
+
+  function activatePremium() {
+    const code = document.getElementById("premiumCodeInput").value.trim().toUpperCase();
+    if (code === VALID_PREMIUM_CODE) {
+      localStorage.setItem("vocabexpo_pro", "true");
+      updatePremiumUI();
+      alert("Congratulations! VocabExpo+ Premium is now active.");
+    } else {
+      alert("Invalid code. Please enter PRO49 to test.");
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", updatePremiumUI);
+</script>
 
 </body>
 </html>
