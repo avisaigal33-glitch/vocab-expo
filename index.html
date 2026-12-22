@@ -2122,13 +2122,11 @@ window.addEventListener("popstate", () => {
 <script>
   (function setupBucketSetSelector() {
     function addDropdown() {
-      // Bucket game ka container dhoondhein
-      const bucketDiv = document.getElementById("game-bucket") || document.querySelector(".bucket-fullscreen");
-      if (!bucketDiv || document.getElementById("bucketSetSelect")) return;
+      const bucketModal = document.getElementById("bucketModal");
+      if (!bucketModal || document.getElementById("bucketSetSelect")) return;
 
-      // Dropdown wrapper banayein
       const wrap = document.createElement("div");
-      wrap.style.cssText = "padding: 6px 12px; display: flex; justify-content: center; gap: 8px; align-items: center;";
+      wrap.style.cssText = "padding: 6px 12px; display: flex; justify-content: center; gap: 8px; align-items: center; background: #151f32; border-bottom: 1px solid #334155;";
 
       const label = document.createElement("span");
       label.innerText = "Set:";
@@ -2136,42 +2134,44 @@ window.addEventListener("popstate", () => {
 
       const sel = document.createElement("select");
       sel.id = "bucketSetSelect";
-      sel.style.cssText = "background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; max-width: 200px;";
+      sel.style.cssText = "background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 5px 10px; font-size: 0.85rem; max-width: 220px;";
 
-      // Purane quizSetSelect se saare sets copy karein
       const sourceSel = document.getElementById("quizSetSelect");
       if (sourceSel && sourceSel.options.length > 0) {
         sel.innerHTML = sourceSel.innerHTML;
       } else {
-        sel.innerHTML = '<option value="all">All Words</option>';
+        sel.innerHTML = '<option value="ALL">All Words</option>';
       }
 
       sel.onchange = () => {
-        if (typeof startBucketGame === "function") startBucketGame();
-        else if (typeof initBucketGame === "function") initBucketGame();
+        if (typeof stopBucketLoop === "function") stopBucketLoop();
+        if (typeof prepareBucketBoard === "function") prepareBucketBoard();
       };
 
       wrap.appendChild(label);
       wrap.appendChild(sel);
 
-      // Top header ke theek neeche lagayein
-      const firstChild = bucketDiv.firstElementChild;
-      if (firstChild && firstChild.nextSibling) {
-        bucketDiv.insertBefore(wrap, firstChild.nextSibling);
+      // Top bar ke theek neeche lagayein
+      const topbar = bucketModal.querySelector(".bk-topbar");
+      if (topbar && topbar.nextSibling) {
+        bucketModal.insertBefore(wrap, topbar.nextSibling);
       } else {
-        bucketDiv.prepend(wrap);
+        bucketModal.prepend(wrap);
       }
     }
 
-    // Game khulne par dropdown dikhayein
-    const origSelect = window.selectGame;
-    window.selectGame = function(k) {
-      if (typeof origSelect === "function") origSelect(k);
-      if (k === "bucket") setTimeout(addDropdown, 100);
+    // openBucketGame() khulne par dropdown dikhayein aur sets refresh karein
+    const origOpenBucket = window.openBucketGame;
+    window.openBucketGame = function() {
+      if (typeof origOpenBucket === "function") origOpenBucket();
+      addDropdown();
+      const sel = document.getElementById("bucketSetSelect");
+      const sourceSel = document.getElementById("quizSetSelect");
+      if (sel && sourceSel) sel.innerHTML = sourceSel.innerHTML;
     };
-    setTimeout(addDropdown, 500);
   })();
 </script>
+  
 </body>
 </html>
 
