@@ -1050,19 +1050,12 @@ function setBucketMode(mode) {
   stopBucketLoop();
   prepareBucketBoard();
 }
-
 function getAllUserWordsForBucket() {
-  const list = [];
-  if (typeof sets !== "undefined" && Array.isArray(sets)) {
-    sets.forEach(s => {
-      if (s && Array.isArray(s.words)) {
-        s.words.forEach(w => { if (w && w.word) list.push(w); });
-      }
-    });
-  }
-  return list;
+  if (typeof words === "undefined" || !Array.isArray(words)) return [];
+  const sel = document.getElementById("bucketSetSelect");
+  const chosenSet = sel ? sel.value : "ALL";
+  return chosenSet === "ALL" ? words : words.filter(w => (w.set || "Starter Set") === chosenSet);
 }
-
 async function fetchMissingWordsFromNet(word, mode, existingList) {
   const result = [...new Set(existingList.map(x => x.trim()).filter(Boolean))];
   if (result.length >= 5) return result.slice(0, 5);
