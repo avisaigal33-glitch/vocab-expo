@@ -262,7 +262,12 @@
           <div class="status" id="micStatus"></div><div id="altSuggestions" class="alt-box"></div>
         </div>
         <div id="addMode-photo" style="display:none;flex-direction:column;gap:10px;">
-          <input id="ocrFile" type="file" accept="image/*" />
+          <div class="btn-row">
+  <button type="button" class="btn-accent" onclick="document.getElementById('ocrCamera').click()">📸 Open Camera</button>
+  <button type="button" class="btn-outline" onclick="document.getElementById('ocrFile').click()">🖼️ Choose Gallery</button>
+</div>
+<input id="ocrCamera" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleOcrPick(this)" />
+<input id="ocrFile" type="file" accept="image/*" style="display:none;" onchange="handleOcrPick(this)" />
           <div class="btn-row"><select id="ocrLang"><option value="eng">English Only</option><option value="eng+hin">English + Hindi</option></select><button onclick="runOCR()">📷 Scan Photo</button></div>
           <div class="status" id="ocrStatus"></div>
           <textarea id="ocrResult" rows="3" placeholder="Har line mein: Word - Meaning"></textarea>
@@ -2330,6 +2335,33 @@ window.addEventListener("popstate", () => {
     document.addEventListener("DOMContentLoaded", setup);
     setTimeout(setup, 400);
   })();
+</script>
+<script>
+  let selectedOcrFile = null;
+  function handleOcrPick(input) {
+    if (input.files && input.files[0]) {
+      selectedOcrFile = input.files[0];
+      const st = document.getElementById("ocrStatus");
+      if (st) st.innerText = `Photo ready: ${selectedOcrFile.name} — ab "Scan Photo" dabayein!`;
+    }
+  }
+  const origRunOCR = window.runOCR;
+  window.runOCR = async function() {
+    if (!selectedOcrFile) {
+      if (typeof origRunOCR === "function") return origRunOCR();
+      return;
+    }
+    const st = document.getElementById("ocrStatus");
+    const out = document.getElementById("ocrResult");
+    st.innerText = "Scan ho raha hai...";
+    try {
+      const res = await Tesseract.recognize(selectedOcrFile, document.getElementById("ocrLang").value);
+      out.value = res.data.text.split("\n").map(l => l.replace(/[~|=<>_`*]/g, "").trim()).filter(l => l.length >= 2).join("\n");
+      st.innerText = "Scan complete!";
+    } catch (err) {
+      st.innerText = "OCR failed: " + err.message;
+    }
+  };
 </script>
 
 </body>
