@@ -397,22 +397,41 @@
     let setCounter = parseInt(localStorage.getItem("vocab_set_counter") || "1", 10);
     let currentRev = null, currentQuiz = null, activeGame = "mcq", autoTranslateTimer = null;
 
-    async function fetchHindiMeaning(englishWord) {
-      const word = (englishWord || "").trim();
-      const meaningEl = document.getElementById("meaningInput");
-      const statusEl = document.getElementById("autoMeaningStatus");
-      if (!word || word.length < 2) { statusEl.innerText = ""; return; }
-      statusEl.innerText = "हिंदी मतलब खोजा जा रहा है...";
-      try {
-        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|hi`);
-        const data = await res.json();
-        const hindi = data?.responseData?.translatedText;
-        if (hindi && hindi.toLowerCase() !== word.toLowerCase()) {
-          meaningEl.value = hindi;
-          statusEl.innerText = `ऑटो-सजेशन: "${hindi}" (चाहें तो बदल सकते हैं)`;
-        } else { statusEl.innerText = "हिंदी मतलब नहीं मिला, खुद लिखें।"; }
-      } catch (e) { statusEl.innerText = "इंटरनेट चेक करें या खुद Meaning लिखें।"; }
+    function cleanHindiMeaning(raw) {
+  if (!raw) return "";
+  let text = raw
+    .replace(/&#10;|&#13;|\r|\n/g, ", ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+  text = text.replace(/\s*,\s*/g, ", ").replace(/^,\s*|,\s*$/g, "").trim();
+  const parts = text.split(", ").filter(p => p.length > 0 && p.length <= 25);
+  return parts.length > 0 ? parts.slice(0, 2).join(", ") : text;
+}
+
+async function fetchHindiMeaning(englishWord) {
+  const word = (englishWord || "").trim();
+  const meaningEl = document.getElementById("meaningInput");
+  const statusEl = document.getElementById("autoMeaningStatus");
+  if (!word || word.length < 2) { statusEl.innerText = ""; return; }
+  statusEl.innerText = "हिंदी मतलब खोजा जा रहा है...";
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(word)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const rawHindi = data?.[0]?.[0]?.[0] || "";
+    const hindi = cleanHindiMeaning(rawHindi);
+    if (hindi && hindi.toLowerCase() !== word.toLowerCase()) {
+      meaningEl.value = hindi;
+      statusEl.innerText = `ऑटो-सजेशन: "${hindi}" (चाहें तो बदल सकते हैं)`;
+    } else {
+      statusEl.innerText = "हिंदी मतलब नहीं मिला, खुद लिखें।";
     }
+  } catch (e) {
+    statusEl.innerText = "इंटरनेट चेक करें या खुद Meaning लिखें।";
+  }
+}
+
 
     document.getElementById("wordInput").addEventListener("input", (e) => {
       clearTimeout(autoTranslateTimer);
