@@ -849,6 +849,7 @@ function startBrickGame() {
   }
   brickScore = 0;
   brickLives = 3;
+  brickStartTime = Date.now();
   updateBrickHUD();
   const shuffled = [...pool].sort(() => Math.random() - 0.5);
   brickWords = [shuffled[0], shuffled[1], shuffled[2]];
@@ -890,8 +891,10 @@ function spawnBrick() {
   brick.style.top = brickY + "px";
   brick.style.display = "block";
 
+  const elapsedSec = (Date.now() - (typeof brickStartTime !== 'undefined' ? brickStartTime : Date.now())) / 1000;
+  const currentSpeed = elapsedSec >= 30 ? 2.8 : 1.8;
   brickTimer = setInterval(() => {
-    brickY += 1.8;
+    brickY += currentSpeed;
     brick.style.top = brickY + "px";
     if (brickY >= 195) resolveBrickDrop();
   }, 45);
@@ -925,7 +928,7 @@ function resolveBrickDrop() {
     streak += 1;
     st.innerText = "✅ Perfect match! (+10 XP)";
     const wordIdx = brickCol / 2;
-    const pool = getPoolBySelect("quizSetSelect");
+    const pool = getPoolBySelect("brickSetSelect");
     const others = pool.filter(w => !brickWords.some(bw => bw.word === w.word));
     if (others.length > 0) {
       brickWords[wordIdx] = others[Math.floor(Math.random() * others.length)];
