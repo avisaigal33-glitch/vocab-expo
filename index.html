@@ -1343,6 +1343,7 @@ function spawnNextBucketWord() {
   bkFallY = 16;
   const el = document.getElementById("bkFallingWord");
   el.innerText = bkCurrentItem.text;
+    speakBucketWord(bkCurrentItem.text);
   el.style.display = "block";
   positionFallingWord();
 }
