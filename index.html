@@ -774,16 +774,17 @@ function renderDictionary() {
     listEl.innerHTML = `<p style="opacity:0.7; text-align:center;">Koi word nahi mila.</p>`;
     return;
   }
-
-  listEl.innerHTML = filtered.map(({ item, idx }) => `
-    <div class="card" onclick="openWordDetail(${idx})" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px;">
-      <div>
-        <div style="font-weight:bold; font-size:1.05rem;">
-          ${item.word || ''} <span class="set-pill">${item.set || 'Starter Set'}</span>
+  
+   listEl.innerHTML = filtered.map(({ item, idx }) => `
+    <div class="card" onclick="openWordDetail(${idx})" style="cursor:pointer; display:flex; flex-direction:row; justify-content:space-between; align-items:center; padding:12px 16px; gap:10px;">
+      <div style="text-align:left; min-width:0;">
+        <div style="font-weight:700; font-size:1.05rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span>${item.word || ''}</span>
+          <span class="set-pill">${item.set || 'Starter Set'}</span>
         </div>
-        ${item.meaning ? `<div style="color:var(--muted); font-size:0.88rem; margin-top:2px;">${item.meaning}</div>` : ''}
+        ${item.meaning ? `<div style="color:var(--muted); font-size:0.86rem; margin-top:2px;">${item.meaning}</div>` : ''}
       </div>
-      <div style="opacity:0.5; font-size:1.2rem;">›</div>
+      <div style="opacity:0.45; font-size:1.3rem; flex-shrink:0;">›</div>
     </div>
   `).join('');
 }
