@@ -776,47 +776,155 @@ function renderDictionary() {
   }
 
   listEl.innerHTML = filtered.map(({ item, idx }) => `
-    <div class="card" style="display:flex; flex-direction:row; justify-content:space-between; align-items:flex-start; gap:10px;">
+    <div class="card" onclick="openWordDetail(${idx})" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px;">
       <div>
-        <div style="font-weight:bold; font-size:1.05rem;">${item.word || ''} <span class="set-pill">${item.set || 'Starter Set'}</span></div>
-        <div style="color:var(--muted); font-size:0.9rem;">${item.meaning || ''}</div>
-        ${item.sentence ? `<div style="opacity:0.75; font-size:0.8rem; margin-top:4px; font-style:italic;">"${item.sentence}"</div>` : ''}
-        ${(item.synonyms && item.synonyms.length) ? `<div style="font-size:0.8rem; color:#60a5fa; margin-top:4px;"><b>Synonyms:</b> ${Array.isArray(item.synonyms) ? item.synonyms.join(', ') : item.synonyms}</div>` : ''}
-${(item.antonyms && item.antonyms.length) ? `<div style="font-size:0.8rem; color:#f87171; margin-top:2px;"><b>Antonyms:</b> ${Array.isArray(item.antonyms) ? item.antonyms.join(', ') : item.antonyms}</div>` : ''}
+        <div style="font-weight:bold; font-size:1.05rem;">
+          ${item.word || ''} <span class="set-pill">${item.set || 'Starter Set'}</span>
+        </div>
+        ${item.meaning ? `<div style="color:var(--muted); font-size:0.88rem; margin-top:2px;">${item.meaning}</div>` : ''}
       </div>
-      <div style="display:flex; gap:6px; flex-shrink:0;">
-        <button onclick="openEditModal(${idx})" class="btn-outline" style="padding:4px 8px; font-size:0.8rem;">Edit</button>
-        <button onclick="deleteDictWord(${idx})" class="btn-outline" style="padding:4px 8px; font-size:0.8rem; color:#f87171;">Del</button>
-      </div>
+      <div style="opacity:0.5; font-size:1.2rem;">›</div>
     </div>
   `).join('');
 }
 
-function openEditModal(index) {
+let activeDetailIndex = -1;
+
+function openWordDetail(index) {
   const item = words[index];
   if (!item) return;
-  document.getElementById('editIndex').value = index;
-  document.getElementById('editWord').value = item.word || '';
-  document.getElementById('editMeaning').value = item.meaning || '';
-  document.getElementById('editSentence').value = item.sentence || '';
-  document.getElementById('editModal').style.display = 'flex';
+  activeDetailIndex = index;
+
+  let modal = document.getElementById('wordDetailModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'wordDetailModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML = `
+      <div class="card" style="width:100%; max-width:420px; max-height:90vh; overflow-y:auto; padding:18px; position:relative;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 id="wdTitle" style="margin:0; font-size:1.3rem;"></h3>
+          <button onclick="closeWordDetail()" class="btn-outline" style="padding:4px 10px;">✕</button>
+        </div>
+
+        <label style="font-size:0.8rem; color:var(--muted);">Meaning</label>
+        <input id="wdMeaning" type="text" style="width:100%; margin:4px 0 12px;" placeholder="Hindi ya English meaning">
+
+        <label style="font-size:0.8rem; color:var(--muted);">Sentence (Optional)</label>
+        <input id="wdSentence" type="text" style="width:100%; margin:4px 0 14px;" placeholder="Example sentence">
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:0.85rem; color:#60a5fa; font-weight:bold; margin-bottom:6px;">Synonyms</div>
+          <div id="wdSynList" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:6px;">
+            <input id="wdNewSyn" type="text" style="flex:1;" placeholder="Naya synonym likhein...">
+            <button onclick="addDetailTag('synonyms')" class="btn-outline" style="padding:6px 12px; color:#60a5fa;">+ Add</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div style="font-size:0.85rem; color:#f87171; font-weight:bold; margin-bottom:6px;">Antonyms</div>
+          <div id="wdAntList" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:6px;">
+            <input id="wdNewAnt" type="text" style="flex:1;" placeholder="Naya antonym likhein...">
+            <button onclick="addDetailTag('antonyms')" class="btn-outline" style="padding:6px 12px; color:#f87171;">+ Add</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:space-between; margin-top:10px;">
+          <button onclick="deleteFromDetail()" class="btn-outline" style="color:#f87171; padding:8px 12px;">Delete Word</button>
+          <button onclick="saveWordDetail()" style="padding:8px 18px;">Save Changes</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  document.getElementById('wdTitle').innerText = item.word || '';
+  document.getElementById('wdMeaning').value = item.meaning || '';
+  document.getElementById('wdSentence').value = item.sentence || '';
+  document.getElementById('wdNewSyn').value = '';
+  document.getElementById('wdNewAnt').value = '';
+  renderDetailTags('synonyms');
+  renderDetailTags('antonyms');
+  modal.style.display = 'flex';
 }
 
-function closeEditModal() {
-  document.getElementById('editModal').style.display = 'none';
+function getTagArray(item, type) {
+  if (!item[type]) return [];
+  if (Array.isArray(item[type])) return item[type];
+  return String(item[type]).split(',').map(s => s.trim()).filter(Boolean);
 }
 
-function saveEditedWord() {
-  const index = Number(document.getElementById('editIndex').value);
-  if (!words[index]) return;
-  words[index].word = document.getElementById('editWord').value.trim();
-  words[index].meaning = document.getElementById('editMeaning').value.trim();
-  words[index].sentence = document.getElementById('editSentence').value.trim();
+function renderDetailTags(type) {
+  const item = words[activeDetailIndex];
+  if (!item) return;
+  const arr = getTagArray(item, type);
+  item[type] = arr;
+  const el = document.getElementById(type === 'synonyms' ? 'wdSynList' : 'wdAntList');
+  const color = type === 'synonyms' ? '#60a5fa' : '#f87171';
+  if (!arr.length) {
+    el.innerHTML = `<span style="font-size:0.8rem; opacity:0.5;">Abhi koi ${type} nahi hai.</span>`;
+    return;
+  }
+  el.innerHTML = arr.map((t, i) => `
+    <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; border:1px solid ${color}; color:${color}; font-size:0.82rem;">
+      ${t} <span onclick="removeDetailTag('${type}', ${i})" style="cursor:pointer; font-weight:bold;">×</span>
+    </span>
+  `).join('');
+}
+
+function addDetailTag(type) {
+  const input = document.getElementById(type === 'synonyms' ? 'wdNewSyn' : 'wdNewAnt');
+  const val = input.value.trim();
+  if (!val || activeDetailIndex < 0) return;
+  const arr = getTagArray(words[activeDetailIndex], type);
+  val.split(',').map(s => s.trim()).filter(Boolean).forEach(w => {
+    if (!arr.includes(w)) arr.push(w);
+  });
+  words[activeDetailIndex][type] = arr;
+  input.value = '';
+  saveState();
+  renderDetailTags(type);
+}
+
+function removeDetailTag(type, idx) {
+  if (activeDetailIndex < 0) return;
+  const arr = getTagArray(words[activeDetailIndex], type);
+  arr.splice(idx, 1);
+  words[activeDetailIndex][type] = arr;
+  saveState();
+  renderDetailTags(type);
+}
+
+function saveWordDetail() {
+  if (activeDetailIndex < 0 || !words[activeDetailIndex]) return;
+  words[activeDetailIndex].meaning = document.getElementById('wdMeaning').value.trim();
+  words[activeDetailIndex].sentence = document.getElementById('wdSentence').value.trim();
   saveState();
   updateDictCount();
-  closeEditModal();
+  closeWordDetail();
   renderDictionary();
 }
+
+function closeWordDetail() {
+  const modal = document.getElementById('wordDetailModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function deleteFromDetail() {
+  if (activeDetailIndex < 0) return;
+  if (!confirm('Is word ko delete karna chahte hain?')) return;
+  words.splice(activeDetailIndex, 1);
+  saveState();
+  updateDictCount();
+  closeWordDetail();
+  renderDictionary();
+}
+
+function openEditModal(index) { openWordDetail(index); }
+function closeEditModal() { closeWordDetail(); }
+function saveEditedWord() { saveWordDetail(); }
 
 function deleteDictWord(index) {
   if (!confirm('Is word ko delete karna chahte hain?')) return;
