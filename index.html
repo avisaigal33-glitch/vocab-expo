@@ -711,12 +711,34 @@ function backToGamesHub() {
       catch (err) { st.innerText = "OCR failed: " + err.message; }
     }
     function addAllOCRToBatch() {
-      let added = 0;
-      document.getElementById("ocrResult").value.split("\n").map(l => l.trim()).filter(Boolean).forEach(line => {
-        if (line.includes("-") || line.includes(":")) { const sep = line.includes("-") ? "-" : ":", p = line.split(sep), w = p[0].trim(), m = p.slice(1).join(sep).trim(); if (w && m) { batch.push({ word: w, meaning: m }); added++; } }
-      });
-      document.getElementById("saveStatus").innerText = added ? `📥 ${added} words list mein jud gaye!` : "Har line mein '-' ya ':' lagayein."; saveState();
-    }
+  const lines = document.getElementById("ocrResult").value.split("\n").map(l => l.trim()).filter(Boolean);
+  if (!lines.length) {
+    document.getElementById("saveStatus").innerText = "Pehle photo scan karein ya words likhein.";
+    return;
+  }
+  const hasSep = lines.some(l => l.includes("-") || l.includes(":"));
+  if (hasSep) {
+    let added = 0;
+    lines.forEach(line => {
+      if (line.includes("-") || line.includes(":")) {
+        const sep = line.includes("-") ? "-" : ":";
+        const p = line.split(sep), w = p[0].trim(), m = p.slice(1).join(sep).trim();
+        if (w && m) { batch.push({ word: w, meaning: m, synonyms: [], antonyms: [] }); added++; }
+      }
+    });
+    document.getElementById("saveStatus").innerText = added ? `📥 ${added} words list mein jud gaye!` : "Har line mein '-' ya ':' lagayein.";
+  } else {
+    const mainWord = lines[0];
+    const synList = lines.slice(1);
+    document.getElementById("wordInput").value = mainWord;
+    if (document.getElementById("synInput")) document.getElementById("synInput").value = synList.join(", ");
+    batch.push({ word: mainWord, meaning: "", synonyms: synList, antonyms: [] });
+    if (typeof fetchHindiMeaning === "function") fetchHindiMeaning(mainWord);
+    document.getElementById("saveStatus").innerText = `📥 "${mainWord}" + ${synList.length} synonyms list mein jud gaye!`;
+  }
+  saveState();
+}
+
 
     function speak(text, lang = "en-IN", rate = 0.88) { if (!window.speechSynthesis) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate; window.speechSynthesis.speak(u); }
     function nextVoiceWord() { const pool = getPoolBySelect("voiceSetSelect"); if (!pool.length) return; currentRev = pool[Math.floor(Math.random() * pool.length)]; document.getElementById("revWord").innerText = currentRev.word; document.getElementById("revMeaning").style.display = "none"; document.getElementById("revMeaning").innerText = currentRev.meaning; document.getElementById("revStatus").innerText = `Set: ${currentRev.set}`; speak(currentRev.word, "en-IN", 0.88); }
