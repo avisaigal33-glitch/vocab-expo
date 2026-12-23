@@ -1088,9 +1088,12 @@ window.addEventListener("popstate", () => {
     closeMockTest();
     return;
   }
-  // 4. Agar Brick Game (ya koi game hub chhupa hua hai) to wapas Games Hub par aayein
+  // 4. Agar koi bhi game (.game-area) khula hai ya hub chhupa hai to wapas Games Hub par aayein
   const hub = document.querySelector(".game-grid");
-  if (hub && hub.style.display === "none") {
+  const openGame = Array.from(document.querySelectorAll(".game-area")).some(
+    el => el.style.display === "block" || el.classList.contains("active")
+  );
+  if ((hub && hub.style.display === "none") || openGame) {
     backToGamesHub();
     return;
   }
