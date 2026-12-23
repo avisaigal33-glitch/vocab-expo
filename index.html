@@ -2714,7 +2714,8 @@ Return ONLY a valid JSON array of word strings, like: ["Horrendous", "Horrible",
         return;
       }
     } catch (aiErr) {
-         st.innerText = "AI Error: " + aiErr.message + " (Using Basic scan...)"; 
+         st.innerText = "AI Error: " + aiErr.message + " (Using Basic scan...)";
+      return ;
     }
   } else {
     st.innerText = "Basic scan ho raha hai...";
