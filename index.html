@@ -219,7 +219,7 @@
   <div>
     <h3 style="margin:0;">📝 Mock Test</h3>
     <p style="margin:4px 0 0; font-size:0.85rem; color:var(--muted);">
-      SSC style (+2 / -0.5) • Random 10 words
+      SSC style (+2 / -0.5) • Random 25 words
     </p>
   </div>
   <span style="font-size:1.2rem;">→</span>
@@ -810,7 +810,7 @@ function openMockTest() {
     return;
   }
   const shuffled = [...words].sort(() => Math.random() - 0.5);
-  mockQuestions = shuffled.slice(0, Math.min(10, shuffled.length));
+  mockQuestions = shuffled.slice(0, Math.min(25, shuffled.length));
   mockIndex = 0;
   mockCorrect = 0;
   mockWrong = 0;
