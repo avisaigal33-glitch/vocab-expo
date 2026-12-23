@@ -781,6 +781,8 @@ function renderDictionary() {
         <div style="font-weight:bold; font-size:1.05rem;">${item.word || ''} <span class="set-pill">${item.set || 'Starter Set'}</span></div>
         <div style="color:var(--muted); font-size:0.9rem;">${item.meaning || ''}</div>
         ${item.sentence ? `<div style="opacity:0.75; font-size:0.8rem; margin-top:4px; font-style:italic;">"${item.sentence}"</div>` : ''}
+        ${(item.synonyms && item.synonyms.length) ? `<div style="font-size:0.8rem; color:#60a5fa; margin-top:4px;"><b>Synonyms:</b> ${Array.isArray(item.synonyms) ? item.synonyms.join(', ') : item.synonyms}</div>` : ''}
+${(item.antonyms && item.antonyms.length) ? `<div style="font-size:0.8rem; color:#f87171; margin-top:2px;"><b>Antonyms:</b> ${Array.isArray(item.antonyms) ? item.antonyms.join(', ') : item.antonyms}</div>` : ''}
       </div>
       <div style="display:flex; gap:6px; flex-shrink:0;">
         <button onclick="openEditModal(${idx})" class="btn-outline" style="padding:4px 8px; font-size:0.8rem;">Edit</button>
