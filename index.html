@@ -1021,9 +1021,13 @@ function resolveBrickDrop() {
   updateBrickHUD();
   saveState();
   if (brickLives <= 0) {
-    st.innerText = `Game Over! Final Score: ${brickScore}`;
-    return;
-  }
+  brickRunning = false;
+  brickPaused = false;
+  const btn = document.getElementById("brickStartPauseBtn");
+  if (btn) btn.textContent = "🔄 Play Again";
+  st.innerHTML = `<b style="color:#ef4444;">💔 Game Over!</b> Final Score: <b>${brickScore}</b> — Dobara khelne ke liye Play Again dabayein.`;
+  return;
+}
   setTimeout(spawnBrick, 450);
 }
 // Phone Back Button Support (In-App Navigation)
