@@ -304,6 +304,10 @@
         </div>
         <div><label>English Word</label><input id="wordInput" type="text" placeholder="e.g. Price" /></div>
         <div><label>Meaning (Auto Hindi / Manual)</label><input id="meaningInput" type="text" placeholder="Apne aap Hindi meaning aayega..." /><div id="autoMeaningStatus" class="auto-status"></div></div>
+        <div style="display:inline-flex; background:#1e293b; border-radius:8px; padding:3px; margin:8px 0 4px 0; border:1px solid #334155;">
+  <button type="button" id="modeSynBtn" onclick="setScanTarget('syn')" style="padding:5px 12px; font-size:12px; border:none; border-radius:6px; background:#2563eb; color:#fff; font-weight:600; cursor:pointer;">Synonyms</button>
+  <button type="button" id="modeAntBtn" onclick="setScanTarget('ant')" style="padding:5px 12px; font-size:12px; border:none; border-radius:6px; background:transparent; color:#94a3b8; font-weight:600; cursor:pointer;">Antonyms</button>
+</div>
         <div>
   <label>Synonyms (Optional, comma se alag)</label>
   <input id="wordSyn" type="text" placeholder="e.g. happy, glad, joyful" />
@@ -328,7 +332,6 @@
           <div class="status" id="ocrStatus"></div>
           <textarea id="ocrResult" rows="3" placeholder="Har line mein: Word - Meaning"></textarea>
           <button class="btn-outline" onclick="addAllOCRToBatch()">📥 Sabhi Lines ko List mein Daalein</button>
-          <button type="button" class="btn-outline" onclick="fillAntonymsFromScan()">↔️ Sabko Antonyms mein Daalein</button>
         </div>
         <button onclick="addToBatch()">➕ Add to List (Batch)</button>
         <div class="status" id="saveStatus"></div>
