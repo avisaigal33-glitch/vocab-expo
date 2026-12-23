@@ -994,15 +994,18 @@ function resolveBrickDrop() {
   const st = document.getElementById("brickStatus");
   const isTrashLane = (brickCol === 1 || brickCol === 3);
 
-  if (brickCorrectCol === -1 && isTrashLane) {
+    if (brickCorrectCol === -1 && isTrashLane) {
     brickScore += 5;
     xp += 5;
+    playBrickSound(true);
     st.innerText = "🗑️ Good dodge! Dropped wrong meaning in Trash (+5 XP)";
   } else if (brickCorrectCol === brickCol) {
     brickScore += 10;
     xp += 10;
     streak += 1;
+    playBrickSound(true);
     st.innerText = "✅ Perfect match! (+10 XP)";
+
     const wordIdx = brickCol / 2;
     const pool = getPoolBySelect("brickSetSelect");
     const others = pool.filter(w => !brickWords.some(bw => bw.word === w.word));
@@ -1013,10 +1016,12 @@ function resolveBrickDrop() {
   } else {
     brickLives -= 1;
     streak = 0;
+    playBrickSound(false);
     st.innerText = brickCorrectCol === -1
       ? "❌ That was a wrong meaning! Should go in Trash."
       : `❌ Missed! It belonged to ${brickWords[brickCorrectCol / 2].word}.`;
   }
+
 
   updateBrickHUD();
   saveState();
