@@ -328,6 +328,7 @@
           <div class="status" id="ocrStatus"></div>
           <textarea id="ocrResult" rows="3" placeholder="Har line mein: Word - Meaning"></textarea>
           <button class="btn-outline" onclick="addAllOCRToBatch()">📥 Sabhi Lines ko List mein Daalein</button>
+          <button type="button" class="btn-outline" onclick="fillAntonymsFromScan()">↔️ Sabko Antonyms mein Daalein</button>
         </div>
         <button onclick="addToBatch()">➕ Add to List (Batch)</button>
         <div class="status" id="saveStatus"></div>
@@ -2656,6 +2657,28 @@ function renderSpellingMcq() {
       st.innerText = "OCR failed: " + err.message;
     }
   };
+  function fillAntonymsFromScan() {
+  const out = document.getElementById("ocrResult");
+  const antInput = document.getElementById("wordAnt");
+  if (!out || !antInput) return;
+
+  const wordsList = [...new Set(
+    out.value
+      .split(/[\n,]+/)
+      .map(w => w.trim())
+      .filter(w => w.length >= 2)
+  )];
+
+  if (wordsList.length === 0) {
+    alert("Pehle photo scan karke words layein!");
+    return;
+  }
+
+  const existing = antInput.value.trim();
+  const newText = wordsList.join(", ");
+  antInput.value = existing ? `${existing}, ${newText}` : newText;
+}
+
 </script>
 
 </body>
