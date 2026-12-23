@@ -2638,24 +2638,34 @@ function renderSpellingMcq() {
       const res = await Tesseract.recognize(selectedOcrFile, document.getElementById("ocrLang").value);
       out.value = res.data.text.split("\n").map(l => l.replace(/[~|=<>_`*]/g, "").trim()).filter(l => l.length >= 2).join("\n");
       st.innerText = "Scan complete!";
-            // Auto-fill Main Word & Synonyms from Scan
+            // Scan mode ke hisaab se Auto-fill (Synonyms ya Antonyms)
       const rawWords = out.value
         .split(/[\n,]+/)
         .map(w => w.trim())
         .filter(w => w.length >= 2);
       const uniqueWords = [...new Set(rawWords)];
+
       if (uniqueWords.length > 0) {
-        const mainInput = document.getElementById("wordInput");
-        const synInput = document.getElementById("wordSyn");
-        if (mainInput) {
-          mainInput.value = uniqueWords[0];
-          mainInput.dispatchEvent(new Event("input"));
-        }
-        if (synInput) {
-          synInput.value = uniqueWords.slice(1).join(", ");
+        if (window.scanTargetMode === "ant") {
+          const antInput = document.getElementById("wordAnt");
+          if (antInput) {
+            const existing = antInput.value.trim();
+            const newText = uniqueWords.join(", ");
+            antInput.value = existing ? `${existing}, ${newText}` : newText;
+          }
+        } else {
+          const mainInput = document.getElementById("wordInput");
+          const synInput = document.getElementById("wordSyn");
+          if (mainInput) {
+            mainInput.value = uniqueWords[0];
+            mainInput.dispatchEvent(new Event("input"));
+          }
+          if (synInput) {
+            synInput.value = uniqueWords.slice(1).join(", ");
+          }
         }
       }
-
+      
     } catch (err) {
       st.innerText = "OCR failed: " + err.message;
     }
@@ -2680,6 +2690,19 @@ function renderSpellingMcq() {
   const existing = antInput.value.trim();
   const newText = wordsList.join(", ");
   antInput.value = existing ? `${existing}, ${newText}` : newText;
+}
+window.scanTargetMode = "syn";
+function setScanTarget(mode) {
+  window.scanTargetMode = mode;
+  const synBtn = document.getElementById("modeSynBtn");
+  const antBtn = document.getElementById("modeAntBtn");
+  if (mode === "syn") {
+    synBtn.style.background = "#2563eb"; synBtn.style.color = "#fff";
+    antBtn.style.background = "transparent"; antBtn.style.color = "#94a3b8";
+  } else {
+    antBtn.style.background = "#dc2626"; antBtn.style.color = "#fff";
+    synBtn.style.background = "transparent"; synBtn.style.color = "#94a3b8";
+  }
 }
 
 </script>
