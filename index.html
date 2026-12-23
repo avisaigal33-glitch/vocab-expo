@@ -2634,6 +2634,24 @@ function renderSpellingMcq() {
       const res = await Tesseract.recognize(selectedOcrFile, document.getElementById("ocrLang").value);
       out.value = res.data.text.split("\n").map(l => l.replace(/[~|=<>_`*]/g, "").trim()).filter(l => l.length >= 2).join("\n");
       st.innerText = "Scan complete!";
+            // Auto-fill Main Word & Synonyms from Scan
+      const rawWords = out.value
+        .split(/[\n,]+/)
+        .map(w => w.trim())
+        .filter(w => w.length >= 2);
+      const uniqueWords = [...new Set(rawWords)];
+      if (uniqueWords.length > 0) {
+        const mainInput = document.getElementById("wordInput");
+        const synInput = document.getElementById("wordSyn");
+        if (mainInput) {
+          mainInput.value = uniqueWords[0];
+          mainInput.dispatchEvent(new Event("input"));
+        }
+        if (synInput) {
+          synInput.value = uniqueWords.slice(1).join(", ");
+        }
+      }
+
     } catch (err) {
       st.innerText = "OCR failed: " + err.message;
     }
