@@ -1252,13 +1252,16 @@ function startOrPauseBucket() {
     document.getElementById("bkStartBtn").innerText = "RESUME";
     return;
   }
+  if (bkLives <= 0) {
+    prepareBucketBoard();
+    return;
+  }
   document.getElementById("bkStatusBanner").style.display = "none";
   document.getElementById("bkStartBtn").innerText = "PAUSE";
   bkRunning = true;
   if (!bkCurrentItem) spawnNextBucketWord();
   bkTimer = setInterval(tickBucketWord, 45);
 }
-
 function stopBucketLoop() {
   bkRunning = false;
   if (bkTimer) clearInterval(bkTimer);
@@ -1320,7 +1323,7 @@ function checkBucketLanding() {
     bkTargets[bkLane].caught.push(bkCurrentItem.text);
 bkScore += 10;
   } else {
-    bkLives--;
+    bkLives = Math.max(0, bkLives - 1);
     bkPool.push(bkCurrentItem);
   }
   updateBucketHUD();
