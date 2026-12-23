@@ -1096,6 +1096,62 @@ window.addEventListener("popstate", () => {
     if (addBtn) origSwitchTab("add", addBtn);
   }
 });
+    let gameSoundOn = localStorage.getItem("gameSoundOn") !== "false";
+
+function toggleGameSound() {
+  gameSoundOn = !gameSoundOn;
+  localStorage.setItem("gameSoundOn", gameSoundOn);
+  document.querySelectorAll(".sound-toggle-btn").forEach(btn => {
+    btn.innerText = gameSoundOn ? "🔊" : "🔇";
+  });
+  if (!gameSoundOn && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+// Brick Game के लिए हल्का Ting (सही) और Wrong (गलत) साउंड
+function playBrickSound(isCorrect) {
+  if (!gameSoundOn) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (isCorrect) {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } else {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(140, ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.22);
+    }
+  } catch (e) {}
+}
+
+// Bucket Game के लिए वर्ड बोलने वाला फ़ंक्शन
+function speakBucketWord(text) {
+  if (!gameSoundOn) return;
+  try {
+    if (!("speechSynthesis" in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+  
 // ===== BUCKET GAME (SYNONYM / ANTONYM) =====
 let bkMode = "syn"; // "syn" or "ant"
 let bkRunning = false;
