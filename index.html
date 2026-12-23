@@ -2626,50 +2626,116 @@ function renderSpellingMcq() {
     }
   }
   const origRunOCR = window.runOCR;
-  window.runOCR = async function() {
-    if (!selectedOcrFile) {
-      if (typeof origRunOCR === "function") return origRunOCR();
-      return;
-    }
-    const st = document.getElementById("ocrStatus");
-    const out = document.getElementById("ocrResult");
-    st.innerText = "Scan ho raha hai...";
-    try {
-      const res = await Tesseract.recognize(selectedOcrFile, document.getElementById("ocrLang").value);
-      out.value = res.data.text.split("\n").map(l => l.replace(/[~|=<>_`*]/g, "").trim()).filter(l => l.length >= 2).join("\n");
-      st.innerText = "Scan complete!";
-            // Scan mode ke hisaab se Auto-fill (Synonyms ya Antonyms)
-      const rawWords = out.value
-        .split(/[\n,]+/)
-        .map(w => w.trim())
-        .filter(w => w.length >= 2);
-      const uniqueWords = [...new Set(rawWords)];
+window.runOCR = async function() {
+  if (!selectedOcrFile) {
+    if (typeof origRunOCR === "function") return origRunOCR();
+    return;
+  }
+  const st = document.getElementById("ocrStatus");
+  const out = document.getElementById("ocrResult");
 
-      if (uniqueWords.length > 0) {
-        if (window.scanTargetMode === "ant") {
-          const antInput = document.getElementById("wordAnt");
-          if (antInput) {
-            const existing = antInput.value.trim();
-            const newText = uniqueWords.join(", ");
-            antInput.value = existing ? `${existing}, ${newText}` : newText;
-          }
-        } else {
-          const mainInput = document.getElementById("wordInput");
-          const synInput = document.getElementById("wordSyn");
-          if (mainInput) {
-            mainInput.value = uniqueWords[0];
-            mainInput.dispatchEvent(new Event("input"));
-          }
-          if (synInput) {
-            synInput.value = uniqueWords.slice(1).join(", ");
-          }
-        }
+  // Helper: Scan result ko Switch ke hisaab se Boxes mein bharne ke liye
+  function autoFillFromWords(wordList) {
+    const uniqueWords = [...new Set(wordList.map(w => w.trim()).filter(w => w.length >= 2))];
+    if (uniqueWords.length === 0) return;
+
+    if (window.scanTargetMode === "ant") {
+      const antInput = document.getElementById("wordAnt");
+      if (antInput) {
+        const existing = antInput.value.trim();
+        const newText = uniqueWords.join(", ");
+        antInput.value = existing ? `${existing}, ${newText}` : newText;
       }
-      
-    } catch (err) {
-      st.innerText = "OCR failed: " + err.message;
+    } else {
+      const mainInput = document.getElementById("wordInput");
+      const synInput = document.getElementById("wordSyn");
+      if (mainInput) {
+        mainInput.value = uniqueWords[0];
+        mainInput.dispatchEvent(new Event("input"));
+      }
+      if (synInput) {
+        synInput.value = uniqueWords.slice(1).join(", ");
+      }
     }
-  };
+  }
+
+  // Step 1: Pehle Gemini AI se scan koshish karo
+  let apiKey = localStorage.getItem("geminiApiKey");
+  if (!apiKey) {
+    apiKey = prompt("Apni Gemini API Key yahan paste karein (ek hi baar save hogi):");
+    if (apiKey && apiKey.trim()) {
+      localStorage.setItem("geminiApiKey", apiKey.trim());
+    }
+  }
+
+  if (apiKey && apiKey.trim()) {
+    st.innerText = "AI se photo scan ho rahi hai...";
+    try {
+      const base64Data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(selectedOcrFile);
+      });
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey.trim()}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              {
+                text: `Extract all English vocabulary words from this image (handwritten or printed).
+Ignore duplicates, crossed-out words, page numbers, and junk symbols.
+Return ONLY a valid JSON array of word strings, like: ["Horrendous", "Horrible", "Ghastly"]`
+              },
+              {
+                inline_data: {
+                  mime_type: selectedOcrFile.type || "image/jpeg",
+                  data: base64Data
+                }
+              }
+            ]
+          }]
+        })
+      });
+
+      if (!res.ok) throw new Error("API limit ya key error (" + res.status + ")");
+      const data = await res.json();
+      let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      rawText = rawText.replace(/```json|```/g, "").trim();
+      const parsedWords = JSON.parse(rawText);
+
+      if (Array.isArray(parsedWords) && parsedWords.length > 0) {
+        out.value = parsedWords.join("\n");
+        autoFillFromWords(parsedWords);
+        st.innerText = "AI Scan complete!";
+        return;
+      }
+    } catch (aiErr) {
+      st.innerText = "AI limit/error, basic scan chal raha hai...";
+    }
+  } else {
+    st.innerText = "Basic scan ho raha hai...";
+  }
+
+  // Step 2: Fallback — Tesseract.js (agar AI key na ho ya limit khatam ho jaye)
+  try {
+    const res = await Tesseract.recognize(selectedOcrFile, document.getElementById("ocrLang").value);
+    const lines = res.data.text
+      .split("\n")
+      .map(l => l.replace(/[~|=<>_`*]/g, "").trim())
+      .filter(l => l.length >= 2);
+    out.value = lines.join("\n");
+    const rawWords = out.value.split(/[\n,]+/).map(w => w.trim()).filter(w => w.length >= 2);
+    autoFillFromWords(rawWords);
+    st.innerText = "Scan complete (Basic)!";
+  } catch (err) {
+    st.innerText = "OCR failed: " + err.message;
+  }
+};
+
   function fillAntonymsFromScan() {
   const out = document.getElementById("ocrResult");
   const antInput = document.getElementById("wordAnt");
