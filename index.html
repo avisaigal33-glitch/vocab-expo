@@ -254,7 +254,7 @@
         </div>
       </div>
       <div class="card game-area" id="game-mcq">
-        <h2>🎯 MCQ Quiz</h2><div class="big-word" id="quizWord">Ready?</div><div id="quizOptions" style="display:flex;flex-direction:column;gap:8px;"></div><div class="status" id="quizStatus" style="text-align:center;"></div><button onclick="loadQuiz()">🔄 New Question</button>
+        <h2><div style="display:flex;align-items:center;gap:6px;"><button type="button" onclick="backToGamesHub()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:0.8rem;cursor:pointer;">← Back</button><span>🎯 MCQ Quiz</span></div></h2><div class="big-word" id="quizWord">Ready?</div><div id="quizOptions" style="display:flex;flex-direction:column;gap:8px;"></div><div class="status" id="quizStatus" style="text-align:center;"></div><button onclick="loadQuiz()">🔄 New Question</button>
       </div>
       <div class="card game-area" id="game-match">
         <h2><span>⚡ Speed Match</span><span id="matchTimer" style="color:#fbbf24;font-size:0.9rem;">30s</span></h2><div class="match-cols"><div class="match-col" id="matchEngCol"></div><div class="match-col" id="matchHinCol"></div></div><div class="status" id="matchStatus" style="text-align:center;">Left aur Right se sahi jodi par tap karein.</div><button onclick="startMatchGame()">🔄 Restart Match</button>
