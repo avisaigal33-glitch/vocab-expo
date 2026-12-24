@@ -405,29 +405,127 @@
 
 let words = JSON.parse(localStorage.getItem("vocab_words")) || defaultWords;
 
-// First-time Onboarding Guide (sirf pehli baar aayega)
+// Safely add the 15 new Starter Words if not already present
+if (!localStorage.getItem("starter_v2_added")) {
+  defaultWords.forEach(dw => {
+    const exists = words.some(w => w.word.toLowerCase() === dw.word.toLowerCase());
+    if (!exists) words.push(dw);
+  });
+  localStorage.setItem("vocab_words", JSON.stringify(words));
+  localStorage.setItem("starter_v2_added", "true");
+}
+
+// Step-by-Step Frosted Glass Onboarding Guide (English Only)
 function showOnboardingIfFirstTime() {
-  if (localStorage.getItem("vocab_guide_seen")) return;
+  if (localStorage.getItem("vocab_guide_v3_seen")) return;
+
+  const steps = [
+    {
+      title: "1 / 4 • Profile & My Dictionary",
+      text: "Find all your saved words here. We have added <b>15 Starter Words</b> so you can start right away — tap any word to view its meaning, synonyms, and antonyms."
+    },
+    {
+      title: "2 / 4 • Play & Learn with Games",
+      text: "Go to the <b>Games</b> section to turn revision into fun. Practice those words with quick quizzes and challenges for faster recall."
+    },
+    {
+      title: "3 / 4 • + Add (Type or Photo)",
+      text: "Ready to add your own notes? Tap <b>+ Add</b> to type new words manually or scan them straight from your book or notebook."
+    },
+    {
+      title: "4 / 4 • Add via Voice",
+      text: "Don't feel like typing? Just use the <b>Voice</b> option to speak your words, save them instantly, and start practicing."
+    }
+  ];
+
+  let currentStep = 0;
+
   const overlay = document.createElement("div");
-  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;backdrop-filter:blur(4px);";
+  overlay.style.cssText = `
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+  `;
+
   overlay.innerHTML = `
-    <div style="background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;max-width:340px;width:100%;padding:22px;text-align:left;box-shadow:0 20px 40px rgba(0,0,0,0.5);">
-      <div style="font-size:1.2rem;font-weight:700;margin-bottom:10px;">👋 Vocab Expo में स्वागत है!</div>
-      <ul style="font-size:0.88rem;color:#e5e7eb;padding-left:18px;line-height:1.7;margin:0 0 18px 0;">
-        <li><b>My Dictionary:</b> 15 डेमो वर्ड्स पहले से हैं — टैप करके Meaning, Synonyms देखें।</li>
-        <li><b>Game खेलें:</b> इन वर्ड्स के साथ क्विज़/गेम खेलकर मज़े से याद करें।</li>
-        <li><b>+ Add:</b> अपनी किताब या नोट्स (फोटो/टाइप) से खुद के वर्ड्स जोड़ें।</li>
-      </ul>
-      <button id="onboarding-ok-btn" style="width:100%;padding:11px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:700;font-size:0.95rem;cursor:pointer;">समझ गया, शुरू करें!</button>
+    <div style="
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 20px;
+      max-width: 330px;
+      width: 100%;
+      padding: 24px;
+      text-align: left;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      color: #ffffff;
+    ">
+      <div id="guide-title" style="font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; letter-spacing: 0.2px;"></div>
+      <p id="guide-text" style="font-size: 0.92rem; line-height: 1.55; margin: 0 0 22px 0; color: rgba(255, 255, 255, 0.92);"></p>
+      <div style="display: flex; gap: 10px;">
+        <button id="guide-prev-btn" style="
+          flex: 1;
+          padding: 10px;
+          border: 1px solid rgba(255, 255, 255, 0.4);
+          border-radius: 12px;
+          background: rgba(255, 255, 255, 0.1);
+          color: #ffffff;
+          font-weight: 600;
+          cursor: pointer;
+        ">Back</button>
+        <button id="guide-next-btn" style="
+          flex: 2;
+          padding: 10px;
+          border: none;
+          border-radius: 12px;
+          background: rgba(255, 255, 255, 0.92);
+          color: #0f172a;
+          font-weight: 700;
+          cursor: pointer;
+        ">Next →</button>
+      </div>
     </div>`;
+
   document.body.appendChild(overlay);
-  document.getElementById("onboarding-ok-btn").onclick = () => {
-    localStorage.setItem("vocab_guide_seen", "true");
-    overlay.remove();
+
+  const titleEl = document.getElementById("guide-title");
+  const textEl = document.getElementById("guide-text");
+  const prevBtn = document.getElementById("guide-prev-btn");
+  const nextBtn = document.getElementById("guide-next-btn");
+
+  function renderStep() {
+    titleEl.textContent = steps[currentStep].title;
+    textEl.innerHTML = steps[currentStep].text;
+    prevBtn.style.visibility = currentStep === 0 ? "hidden" : "visible";
+    nextBtn.textContent = currentStep === steps.length - 1 ? "Get Started" : "Next →";
+  }
+
+  prevBtn.onclick = () => {
+    if (currentStep > 0) { currentStep--; renderStep(); }
   };
+
+  nextBtn.onclick = () => {
+    if (currentStep < steps.length - 1) {
+      currentStep++;
+      renderStep();
+    } else {
+      localStorage.setItem("vocab_guide_v3_seen", "true");
+      overlay.remove();
+    }
+  };
+
+  renderStep();
 }
 window.addEventListener("DOMContentLoaded", showOnboardingIfFirstTime);
-    
+
     words = words.map(w => ({ ...w, set: w.set || "Starter Set" }));
     let batch = JSON.parse(localStorage.getItem("vocab_batch")) || [];
     let xp = parseInt(localStorage.getItem("vocab_xp") || "0", 10);
