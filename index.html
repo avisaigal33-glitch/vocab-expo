@@ -386,14 +386,48 @@
   </nav>
   <script>
     const defaultWords = [
-      { word: "Benevolent", meaning: "Dayalu / Kind", set: "Starter Set" },
-      { word: "Ephemeral", meaning: "Kshanik / Short-lived", set: "Starter Set" },
-      { word: "Resilient", meaning: "Lachila / Strong", set: "Starter Set" },
-      { word: "Pragmatic", meaning: "Vyavaharik / Practical", set: "Starter Set" },
-      { word: "Lucid", meaning: "Spasht / Clear", set: "Starter Set" }
-    ];
+  { word: "Candid", meaning: "साफ़ दिल / बेबाक", set: "Starter Set", synonyms: ["Frank", "Honest", "Blunt"], antonyms: ["Secretive", "Deceitful"] },
+  { word: "Aloof", meaning: "अलग-थलग / दूर रहने वाला", set: "Starter Set", synonyms: ["Distant", "Detached"], antonyms: ["Friendly", "Warm"] },
+  { word: "Lethargic", meaning: "सुस्त / आलसी", set: "Starter Set", synonyms: ["Sluggish", "Lazy", "Tired"], antonyms: ["Energetic", "Active"] },
+  { word: "Witty", meaning: "हाज़िरजवाब / चतुर", set: "Starter Set", synonyms: ["Clever", "Funny", "Sharp"], antonyms: ["Dull", "Boring"] },
+  { word: "Stubborn", meaning: "ज़िद्दी / अड़ियल", set: "Starter Set", synonyms: ["Obstinate", "Rigid"], antonyms: ["Flexible", "Agreeable"] },
+  { word: "Bizarre", meaning: "अजीबोगरीब / अनोखा", set: "Starter Set", synonyms: ["Weird", "Strange", "Odd"], antonyms: ["Normal", "Ordinary"] },
+  { word: "Fragile", meaning: "नाज़ुक / आसानी से टूटने वाला", set: "Starter Set", synonyms: ["Delicate", "Brittle"], antonyms: ["Sturdy", "Strong"] },
+  { word: "Thriving", meaning: "फलता-फूलता / तरक्की करता", set: "Starter Set", synonyms: ["Flourishing", "Growing"], antonyms: ["Struggling", "Failing"] },
+  { word: "Vague", meaning: "अस्पष्ट / धुंधला", set: "Starter Set", synonyms: ["Unclear", "Fuzzy"], antonyms: ["Clear", "Specific"] },
+  { word: "Diligent", meaning: "मेहनती / लगनशील", set: "Starter Set", synonyms: ["Hardworking", "Industrious"], antonyms: ["Careless", "Lazy"] },
+  { word: "Humble", meaning: "विनम्र / सादा", set: "Starter Set", synonyms: ["Modest", "Down-to-earth"], antonyms: ["Arrogant", "Proud"] },
+  { word: "Clumsy", meaning: "बेढंगा / अनाड़ी", set: "Starter Set", synonyms: ["Awkward", "Unsteady"], antonyms: ["Graceful", "Skillful"] },
+  { word: "Vivid", meaning: "चमकीला / साफ़ दिखने वाला", set: "Starter Set", synonyms: ["Bright", "Clear", "Lively"], antonyms: ["Dull", "Faded"] },
+  { word: "Skeptical", meaning: "शक्की / संदेह करने वाला", set: "Starter Set", synonyms: ["Doubtful", "Uncertain"], antonyms: ["Trusting", "Certain"] },
+  { word: "Serene", meaning: "शांत / सुकून भरा", set: "Starter Set", synonyms: ["Calm", "Peaceful"], antonyms: ["Noisy", "Chaotic"] }
+];
 
-    let words = JSON.parse(localStorage.getItem("vocab_words")) || defaultWords;
+let words = JSON.parse(localStorage.getItem("vocab_words")) || defaultWords;
+
+// First-time Onboarding Guide (sirf pehli baar aayega)
+function showOnboardingIfFirstTime() {
+  if (localStorage.getItem("vocab_guide_seen")) return;
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;backdrop-filter:blur(4px);";
+  overlay.innerHTML = `
+    <div style="background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;max-width:340px;width:100%;padding:22px;text-align:left;box-shadow:0 20px 40px rgba(0,0,0,0.5);">
+      <div style="font-size:1.2rem;font-weight:700;margin-bottom:10px;">👋 Vocab Expo में स्वागत है!</div>
+      <ul style="font-size:0.88rem;color:#e5e7eb;padding-left:18px;line-height:1.7;margin:0 0 18px 0;">
+        <li><b>My Dictionary:</b> 15 डेमो वर्ड्स पहले से हैं — टैप करके Meaning, Synonyms देखें।</li>
+        <li><b>Game खेलें:</b> इन वर्ड्स के साथ क्विज़/गेम खेलकर मज़े से याद करें।</li>
+        <li><b>+ Add:</b> अपनी किताब या नोट्स (फोटो/टाइप) से खुद के वर्ड्स जोड़ें।</li>
+      </ul>
+      <button id="onboarding-ok-btn" style="width:100%;padding:11px;border:none;border-radius:10px;background:#6366f1;color:#fff;font-weight:700;font-size:0.95rem;cursor:pointer;">समझ गया, शुरू करें!</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.getElementById("onboarding-ok-btn").onclick = () => {
+    localStorage.setItem("vocab_guide_seen", "true");
+    overlay.remove();
+  };
+}
+window.addEventListener("DOMContentLoaded", showOnboardingIfFirstTime);
+    
     words = words.map(w => ({ ...w, set: w.set || "Starter Set" }));
     let batch = JSON.parse(localStorage.getItem("vocab_batch")) || [];
     let xp = parseInt(localStorage.getItem("vocab_xp") || "0", 10);
